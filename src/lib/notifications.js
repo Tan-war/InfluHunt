@@ -1,14 +1,15 @@
 // In-app notifications (public.notifications). Created only by the database; the browser
-// reads its own and marks them read through mark_notifications_read().
+// reads its own (through my_notifications(), with the person's name and photo and the job's
+// title and picture) and marks them read through mark_notifications_read().
+// Made by: new applications, status changes, closed listings, chat messages (one per unread
+// chat, updated as more messages arrive; opening the chat marks it read), and daily listing
+// reminders ("closes in 2 days", "closed automatically") from pg_cron.
 import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient.js'
 
+// My latest 50, newest first.
 export async function fetchNotifications() {
-  const { data, error } = await supabase
-    .from('notifications')
-    .select('id, type, title, body, link, read_at, created_at')
-    .order('created_at', { ascending: false })
-    .limit(50)
+  const { data, error } = await supabase.rpc('my_notifications', { max_rows: 50 })
   if (error) throw error
   return data
 }

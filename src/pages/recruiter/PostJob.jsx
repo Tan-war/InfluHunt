@@ -1,20 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BackLink from '../../components/BackLink.jsx'
 import JobForm, { jobToForm } from '../../components/JobForm.jsx'
 import Modal from '../../components/Modal.jsx'
 import Spinner from '../../components/Spinner.jsx'
-import { btnPrimary, btnSecondary } from '../../components/ui.js'
+import { backLinkClass, btnNavy, container, outlinePill, pageRoot } from '../../components/brand/brandStyles.js'
 import { useAuth } from '../../lib/auth.jsx'
 import { createJob, fetchJob, updateJob } from '../../lib/jobs.js'
+import { deleteDraft, fetchDraft, saveDraft } from '../../lib/jobDrafts.js'
 import { track } from '../../lib/analytics.js'
 
-// /recruiter/jobs/new and /recruiter/jobs/:id/edit.
+// /recruiter/jobs/new (?draft=<id> continues a draft) and /recruiter/jobs/:id/edit
+// (?reopen=1: editing a closed listing before reopening it).
+const column = container
+
 export default function PostJob() {
   const { id } = useParams() // set when editing
+  const [params] = useSearchParams()
+  const draftId = id ? null : params.get('draft')
+  const reopening = !!id && params.get('reopen') === '1'
   const navigate = useNavigate()
   const { user, recruiterProfile } = useAuth()
-  const [initial, setInitial] = useState(() => (id ? undefined : jobToForm(null, recruiterProfile?.email)))
+  const backLink = <BackLink to="/recruiter/jobs" label="My job listings" className={backLinkClass} chevron />
+  const [initial, setInitial] = useState(() => (id || draftId ? undefined : jobToForm(null)))
   const [published, setPublished] = useState(false)
 
   const startedRef = useRef(false)
@@ -36,15 +44,44 @@ export default function PostJob() {
     }
   }, [id, user.id])
 
+  // Continuing a draft: load it; only its owner can (the database hides everyone else's).
+  useEffect(() => {
+    if (!draftId) return
+    let active = true
+    fetchDraft(draftId)
+      .then((draft) => active && setInitial(draft ? jobToForm(draft.fields) : null))
+      .catch(() => active && setInitial(null))
+    return () => {
+      active = false
+    }
+  }, [draftId])
+
+  async function handleSaveDraft(fields) {
+    try {
+      await saveDraft(user.id, fields, draftId)
+      navigate('/recruiter/jobs?tab=drafts', { state: { toast: 'Draft saved' } })
+      return true
+    } catch (error) {
+      console.error('[InfluHunt] Saving the draft failed', error)
+      return false
+    }
+  }
+
   async function handleSubmit(fields) {
     try {
       if (id) {
-        await updateJob(id, fields)
+        // Reopening: the form has already checked that the new closing date is in the future.
+        await updateJob(id, reopening ? { ...fields, closed_at: null } : fields)
         track('job_edited', { job_id: id })
-        navigate('/recruiter/jobs', { state: { toast: 'Changes saved' } })
+        if (reopening) track('job_reopened', { job_id: id, edited: true })
+        navigate('/recruiter/jobs', { state: { toast: reopening ? 'Listing reopened' : 'Changes saved' } })
       } else {
-        const jobId = await createJob({ ...fields, recruiter_id: user.id })
+        // contact_email is never shown to applicants; it's where new-applicant emails go
+        // (the column is required), so it's the recruiter's sign-in email.
+        const jobId = await createJob({ ...fields, recruiter_id: user.id, contact_email: recruiterProfile?.email || user.email })
         track('job_published', { job_id: jobId })
+        // Posted: the draft it came from is done.
+        if (draftId) await deleteDraft(draftId).catch(() => {})
         setPublished(true)
       }
       return true
@@ -54,37 +91,57 @@ export default function PostJob() {
     }
   }
 
-  if (initial === undefined) return <Spinner />
+  if (initial === undefined) {
+    return (
+      <div className={pageRoot}>
+        <Spinner />
+      </div>
+    )
+  }
   if (initial === null) {
     return (
-      <div>
-        <BackLink to="/recruiter/jobs" label="My job postings" />
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight">This job isn't available</h1>
+      <div className={pageRoot}>
+        <div className={`${column} pb-20 pt-10`}>
+          {backLink}
+          <h1 className="mt-5 text-[28px] font-extrabold tracking-[-0.02em]">This job isn't available</h1>
+        </div>
       </div>
     )
   }
 
   return (
-    // Bottom padding on phones keeps the last fields clear of the pinned button bar.
-    <div className="pb-24 sm:pb-0">
-      <BackLink to="/recruiter/jobs" label="My job postings" />
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight">{id ? 'Edit job' : 'Post an opportunity'}</h1>
-      <p className="mt-2 text-muted">
-        {id ? "Applicants who already applied won't be notified of changes." : 'Short and clear works best.'}
-      </p>
-      <div className="mt-6 rounded-card bg-white p-6">
-        <JobForm initial={initial} submitLabel={id ? 'Save changes' : 'Publish'} onSubmit={handleSubmit} />
+    <div className={pageRoot}>
+      {/* Bottom padding on phones keeps the last card clear of the pinned action bar. */}
+      <div className={`${column} pb-44 pt-10 sm:pb-20`}>
+        {/* No My job listings link on Post an opportunity; Edit job keeps it. */}
+        {id && backLink}
+        <h1 className="mt-5 text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-5xl">
+          {id ? 'Edit job' : 'Post an opportunity'}
+        </h1>
+        {id && (
+          <p className="mt-2.5 text-base font-medium text-brand-slate">Applicants who already applied won't be notified of changes.</p>
+        )}
+        {reopening && <p className="mt-2 text-base font-bold text-brand-navy">Pick a new closing date to reopen this listing.</p>}
+        <div className={id ? 'mt-9' : 'mt-8'}>
+          <JobForm
+            initial={initial}
+            submitLabel={id ? 'Save changes' : 'Publish'}
+            onSubmit={handleSubmit}
+            onSaveDraft={id ? undefined : handleSaveDraft}
+            recruiter={recruiterProfile}
+          />
+        </div>
       </div>
 
       {published && (
-        <Modal title="Your opportunity is live 🎉" onClose={() => navigate('/recruiter/jobs', { replace: true })}>
-          <p className="text-muted">Applicants can find it on InfluHunt now.</p>
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={() => navigate('/recruiter/talent', { replace: true })} className={btnSecondary}>
+        <Modal brand title="Your opportunity is live 🎉" onClose={() => navigate('/recruiter/jobs', { replace: true })}>
+          <p className="mt-3 text-base font-medium leading-[26px] text-brand-slate">Applicants can find it on InfluHunt now.</p>
+          <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button type="button" onClick={() => navigate('/recruiter/talent', { replace: true })} className={`${outlinePill} h-12 px-6`}>
               Find talent
             </button>
-            <button type="button" onClick={() => navigate('/recruiter/jobs', { replace: true })} className={btnPrimary}>
-              View my job postings
+            <button type="button" onClick={() => navigate('/recruiter/jobs', { replace: true })} className={btnNavy}>
+              View my job listings
             </button>
           </div>
         </Modal>

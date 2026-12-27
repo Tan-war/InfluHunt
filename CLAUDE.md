@@ -24,6 +24,8 @@ This is the APPLICANT side only.
 
 Tailwind tokens for these live in `tailwind.config.js`: `bg-page`, `text-ink`, `text-muted`, `border-line`, `bg-accent`/`text-accent`, `rounded-card`, `rounded-input`, `max-w-content`.
 
+Exception, the brand look: the landing page (`/`), the sign-in page (`/login`, full screen with no nav), the Find opportunities page (`/find`), the job details page (`/jobs/:id`), the applicant profile page (`/profile`), the recruiter public page (`/recruiters/:id`), the recruiter profile form (`/recruiter/onboarding`, `/recruiter/profile`), My job listings (`/recruiter/jobs`, with drafts from the `job_drafts` table), View applicants (`/recruiter/jobs/:id/applicants`), Post an opportunity / Edit job (`/recruiter/jobs/new`, `/recruiter/jobs/:id/edit`) Find talent (`/recruiter/talent`, with bookmarks in the `saved_candidates` table), the applicant profile for recruiters (`/recruiter/candidates/:userId`), Messages (`/chat`) and Notifications (`/notifications`) use a navy/orange brand style instead of the rules above: Plus Jakarta Sans (`font-brand`), the `brand-*` colour tokens, and a full-width layout with a 1184px content container. Shared pieces live in `src/components/brand/` (`brandStyles.js`, `Logo.jsx`, `BrandNav.jsx`, `BrandAvatar.jsx`); brand form styles (inputs, pills, fields, sections) are in `src/components/brand/brandForm.jsx`. All other pages still use the system font and the Apple-style tokens above.
+
 ## Working rule
 
 Build only the screen asked for in each step. Do not add features that were not asked for.

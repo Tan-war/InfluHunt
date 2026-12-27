@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import Avatar from '../Avatar.jsx'
 import Spinner from '../Spinner.jsx'
+import BrandAvatar from '../brand/BrandAvatar.jsx'
+import { chip, focusRing, outlinePill, statusChip } from '../brand/brandStyles.js'
 import MessageInput from './MessageInput.jsx'
 import {
   findConversationWith,
@@ -23,6 +24,7 @@ import {
 } from '../../lib/chat/display.jsx'
 import { hasEmoji } from '../../lib/chat/rules.js'
 import { fetchCandidate } from '../../lib/applications.js'
+import { firstName, formatCreatorType } from '../../lib/candidates.js'
 import { fetchJob } from '../../lib/jobs.js'
 import { useAuth } from '../../lib/auth.jsx'
 import { track } from '../../lib/analytics.js'
@@ -58,34 +60,82 @@ function mergeMessages(list, incoming) {
   return [...saved, ...list.filter((m) => m.local)]
 }
 
-function Bubble({ message, mine, onRetry }) {
+const GROUP_MS = 5 * 60 * 1000
+// Same person, within 5 minutes, same day: shown as one group (avatar and time on the last only).
+const sameGroup = (a, b) =>
+  a && b && a.sender_role === b.sender_role && sameDay(a.created_at, b.created_at) &&
+  Math.abs(new Date(b.created_at) - new Date(a.created_at)) <= GROUP_MS
+
+// mine: right, navy. Theirs: left, white, with their avatar by the last bubble of a group.
+// last: the last bubble of its group (shows the time, and their avatar).
+function Bubble({ message, mine, last = true, partner, onRetry }) {
   const failed = message.local === 'failed'
+  const showMeta = last || message.local
   return (
-    <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-      <div
-        className={`max-w-[75%] whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-base [overflow-wrap:anywhere] ${
-          mine ? 'rounded-br-md bg-ink text-white' : 'rounded-bl-md bg-page text-ink'
-        } ${message.local === 'sending' ? 'opacity-60' : ''}`}
-      >
-        {renderMessageText(message.body)}
-      </div>
-      {failed ? (
-        <button type="button" onClick={() => onRetry(message)} className="mt-1 text-xs font-medium text-red-600">
-          Not sent. Tap to retry.
-        </button>
-      ) : (
-        <span className="mt-1 text-[11px] text-muted">
-          {message.local === 'sending' ? 'Sending…' : formatClock(message.created_at)}
+    <div className={`flex items-end gap-2.5 ${mine ? 'justify-end' : 'justify-start'}`}>
+      {!mine && (
+        <span className="mb-6 w-8 shrink-0">
+          {last && partner && <BrandAvatar url={partner.avatarUrl} name={partner.name} id={partner.id} size={32} />}
         </span>
       )}
+      <div className={`flex min-w-0 max-w-[75%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
+        <div
+          className={`max-w-full whitespace-pre-wrap break-words rounded-[22px] px-[22px] py-3.5 text-[17px] font-medium leading-[1.5] [overflow-wrap:anywhere] md:text-lg ${
+            mine
+              ? 'rounded-br-md bg-brand-navy text-white [&_a]:text-white [&_a]:underline'
+              : 'rounded-bl-md border border-brand-border bg-white text-brand-navy'
+          } ${message.local === 'sending' ? 'opacity-60' : ''}`}
+        >
+          {renderMessageText(message.body)}
+        </div>
+        {failed ? (
+          <button type="button" onClick={() => onRetry(message)} className={`mt-1.5 rounded text-[13px] font-bold text-red-600 ${focusRing}`}>
+            Not sent. Tap to retry.
+          </button>
+        ) : (
+          showMeta && (
+            <span className="mt-1.5 text-[13px] font-medium leading-normal text-brand-slate">
+              {message.local === 'sending' ? 'Sending…' : formatClock(message.created_at)}
+            </span>
+          )
+        )}
+      </div>
     </div>
   )
 }
 
+function DayPill({ iso }) {
+  return (
+    <p className="mb-1 mt-6 flex justify-center">
+      <span className="inline-flex h-[34px] items-center whitespace-nowrap rounded-full border border-brand-border bg-white px-4 text-[15px] font-bold text-brand-navy">
+        {formatDayLabel(iso)}
+      </span>
+    </p>
+  )
+}
+
+const SAFETY_NOTE = 'Keep chats on InfluHunt. Never share passwords, OTPs or payment details here.'
+function SafetyNote() {
+  return (
+    <p className="mx-auto max-w-[650px] rounded-[14px] bg-brand-border/60 px-5 py-3 text-center text-[15px] font-medium leading-normal text-brand-slate">
+      {SAFETY_NOTE}
+    </p>
+  )
+}
+
+// Recruiters' quick replies ("Thanks for applying!" only when the chat came from an application).
+const quickRepliesFor = (hasApplication) => [
+  ...(hasApplication ? ['Thanks for applying!'] : []),
+  'Can you share a sample?',
+  'Free for a quick call?',
+]
+
 // The chat's frame: full screen on phones (following the keyboard), or filling its column.
 function Shell({ fullScreen, viewport, children }) {
   const style = fullScreen ? { top: viewport?.top ?? 0, height: viewport?.height ?? '100dvh' } : undefined
-  const className = fullScreen ? 'fixed inset-x-0 z-40 flex flex-col bg-white' : 'flex h-full flex-col'
+  const className = fullScreen
+    ? 'fixed inset-x-0 z-40 flex flex-col bg-white font-brand text-brand-navy'
+    : 'flex h-full flex-col bg-white'
   return (
     <div className={className} style={style}>
       {children}
@@ -96,46 +146,67 @@ function Shell({ fullScreen, viewport, children }) {
 function Unavailable() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-      <p className="text-lg font-medium">This chat isn't available.</p>
-      <Link to="/chat" className="mt-3 text-accent transition-opacity duration-200 ease-in-out hover:opacity-80">
-        Back to Chats
+      <p className="text-xl font-extrabold">This chat isn't available.</p>
+      <Link to="/chat" className={`${outlinePill} mt-5`}>
+        Back to Messages
       </Link>
     </div>
   )
 }
 
-// Name, photo and context of the other person. nameLink / subtitleLink are optional.
-function Header({ partner, nameLink, subtitleLink }) {
-  const name = <p className="truncate font-medium leading-tight">{partner.name}</p>
-  const subtitleClass = 'block truncate text-xs text-muted transition-colors duration-200 ease-in-out hover:text-ink'
+// The other person: photo, name, then creator type (or brand) · the job chip · the status chip,
+// and View profile (recruiters) or View page (applicants).
+// info: { side, otherId, name, avatarUrl, roles, roleOther, brand, jobTitle, applicationId, status }
+function Header({ info }) {
+  const isRecruiter = info.side === 'recruiter'
+  const context = isRecruiter ? formatCreatorType(info.roles ?? [], info.roleOther ?? '') : info.brand
+  const jobChip = info.jobTitle ? `${info.applicationId && isRecruiter ? 'Applied to' : 'About'} ${info.jobTitle}` : ''
+  const status = isRecruiter && info.applicationId && info.status ? statusChip(info.status) : null
+  const profilePath = isRecruiter
+    ? `/recruiter/candidates/${info.otherId}${info.applicationId ? `?application=${info.applicationId}` : ''}`
+    : `/recruiters/${info.otherId}`
+  const profileLabel = isRecruiter ? 'View profile' : 'View page'
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5 md:px-4">
+    <header className="flex shrink-0 items-center gap-3 border-b border-brand-border px-3 py-3 md:gap-4 md:px-8 md:py-5">
       <Link
         to="/chat"
-        aria-label="Back to chats"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink transition-colors duration-200 ease-in-out hover:bg-page md:hidden"
+        aria-label="Back to messages"
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-lilac md:hidden ${focusRing}`}
       >
         <ArrowLeft size={22} />
       </Link>
-      <Avatar url={partner.avatarUrl} name={partner.name} className="h-10 w-10" />
+      <BrandAvatar url={info.avatarUrl} name={info.name} id={info.otherId} size={64} className="hidden md:flex" />
+      <BrandAvatar url={info.avatarUrl} name={info.name} id={info.otherId} size={44} className="md:hidden" />
       <div className="min-w-0 flex-1">
-        {nameLink ? (
-          <Link to={nameLink} className="block transition-opacity duration-200 ease-in-out hover:opacity-80">
-            {name}
-          </Link>
-        ) : (
-          name
-        )}
-        {partner.subtitle &&
-          (subtitleLink ? (
-            <Link to={subtitleLink} className={subtitleClass}>
-              {partner.subtitle}
-            </Link>
-          ) : (
-            <p className="truncate text-xs text-muted">{partner.subtitle}</p>
-          ))}
+        {/* On phones the name opens the profile (no room for the button). */}
+        <Link
+          to={profilePath}
+          state={isRecruiter ? { source: 'chat' } : undefined}
+          className={`block truncate rounded text-xl font-extrabold leading-tight md:hidden ${focusRing}`}
+        >
+          {info.name}
+        </Link>
+        <p className="hidden truncate text-[26px] font-extrabold leading-tight md:block">{info.name}</p>
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+          {context && (
+            <span className="min-w-0 truncate text-[15px] font-medium leading-snug text-brand-slate md:text-[17px]">{context}</span>
+          )}
+          {context && (jobChip || status) && <span aria-hidden="true" className="text-brand-slate">·</span>}
+          {jobChip && (
+            <span className={`${chip} min-w-0 max-w-full bg-brand-bg font-bold text-brand-navy`}>
+              <span className="truncate">{jobChip}</span>
+            </span>
+          )}
+          {status && <span className={status.className}>{status.label}</span>}
+        </div>
       </div>
-      {/* Later: a "⋯" menu here with Report and Block. */}
+      <Link
+        to={profilePath}
+        state={isRecruiter ? { source: 'chat' } : undefined}
+        className={`${outlinePill} hidden md:inline-flex`}
+      >
+        {profileLabel}
+      </Link>
     </header>
   )
 }
@@ -298,32 +369,49 @@ export default function Conversation({ conversationId, fullScreen = false }) {
   const isRecruiter = conversation.my_side === 'recruiter'
   // The database also refuses it; this just makes sure there's never a box to type in.
   const canReply = isRecruiter || conversation.recruiter_has_written
+  const partner = chatPartner(conversation)
+  const partnerForBubble = { ...partner, id: conversation.other_id }
 
   return (
     <Shell fullScreen={fullScreen} viewport={viewport}>
       <Header
-        partner={chatPartner(conversation)}
-        nameLink={isRecruiter ? `/recruiter/candidates/${conversation.other_id}` : null}
-        subtitleLink={!isRecruiter && conversation.job_id ? `/jobs/${conversation.job_id}` : null}
+        info={{
+          side: conversation.my_side,
+          otherId: conversation.other_id,
+          name: partner.name,
+          avatarUrl: partner.avatarUrl,
+          roles: conversation.other_roles,
+          roleOther: conversation.other_role_other,
+          brand: conversation.recruiter_brand_name,
+          jobTitle: conversation.job_title,
+          applicationId: conversation.application_id,
+          status: conversation.application_status,
+        }}
       />
 
-      <div className="relative min-h-0 flex-1">
-        <div ref={scrollRef} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain px-3 py-4 md:px-5">
-          {loadingOlder && <p className="pb-3 text-center text-xs text-muted">Loading earlier messages…</p>}
+      <div className="relative min-h-0 flex-1 bg-brand-bg">
+        <div ref={scrollRef} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain px-4 py-6 md:p-8">
+          <SafetyNote />
+          {loadingOlder && <p className="pt-4 text-center text-[13px] font-medium text-brand-slate">Loading earlier messages…</p>}
           {!isRecruiter && !hasMore && (
-            <p className="mx-auto max-w-xs pb-2 text-center text-[13px] text-muted">{startedNote(conversation)}</p>
+            <p className="mx-auto max-w-xs pt-4 text-center text-sm font-medium text-brand-slate">{startedNote(conversation)}</p>
           )}
-          <ol className="space-y-2">
+          <ol className="mt-2">
             {messages.map((message, i) => {
-              const showDay = i === 0 || !sameDay(messages[i - 1].created_at, message.created_at)
+              const prev = messages[i - 1]
+              const next = messages[i + 1]
+              const showDay = i === 0 || !sameDay(prev.created_at, message.created_at)
+              const grouped = !showDay && sameGroup(prev, message)
               return (
-                <li key={message.id}>
-                  {showDay && (
-                    <p className="py-2 text-center">
-                      <span className="rounded-full bg-page px-3 py-1 text-xs text-muted">{formatDayLabel(message.created_at)}</span>
-                    </p>
-                  )}
-                  <Bubble message={message} mine={message.sender_role === conversation.my_side} onRetry={retry} />
+                <li key={message.id} className={grouped ? 'mt-1.5' : 'mt-5'}>
+                  {showDay && <DayPill iso={message.created_at} />}
+                  <Bubble
+                    message={message}
+                    mine={message.sender_role === conversation.my_side}
+                    last={!sameGroup(message, next)}
+                    partner={partnerForBubble}
+                    onRetry={retry}
+                  />
                 </li>
               )
             })}
@@ -336,7 +424,7 @@ export default function Conversation({ conversationId, fullScreen = false }) {
               setShowNewPill(false)
               scrollToBottom(true)
             }}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white shadow-lg"
+            className={`absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand-navy px-4 py-2 text-sm font-bold text-white shadow-lg ${focusRing}`}
           >
             New message ↓
           </button>
@@ -344,9 +432,13 @@ export default function Conversation({ conversationId, fullScreen = false }) {
       </div>
 
       {canReply ? (
-        <MessageInput onSend={handleSend} />
+        <MessageInput
+          onSend={handleSend}
+          placeholder={`Message ${firstName(partner.name)}…`}
+          quickReplies={isRecruiter ? quickRepliesFor(Boolean(conversation.application_id)) : []}
+        />
       ) : (
-        <p className="shrink-0 border-t border-line px-4 py-4 text-center text-sm text-muted">
+        <p className="shrink-0 border-t border-brand-border bg-white px-4 py-4 text-center text-[15px] font-medium text-brand-slate">
           You can reply once the creator messages you.
         </p>
       )}
@@ -413,24 +505,30 @@ export function NewConversation({ applicantId, jobId, fullScreen = false }) {
   }
 
   const { candidate, job } = draft
-  const partner = chatPartner({
-    my_side: 'recruiter',
-    other_name: candidate.full_name,
-    other_avatar_url: candidate.avatar_url,
-    other_roles: candidate.roles,
-    other_role_other: candidate.role_other,
-    job_title: job?.title,
-  })
+  const name = candidate.full_name || 'InfluHunt member'
 
   return (
     <Shell fullScreen={fullScreen} viewport={viewport}>
-      <Header partner={partner} nameLink={`/recruiter/candidates/${applicantId}`} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 md:px-5">
+      <Header
+        info={{
+          side: 'recruiter',
+          otherId: applicantId,
+          name,
+          avatarUrl: candidate.avatar_url,
+          roles: candidate.roles,
+          roleOther: candidate.role_other,
+          jobTitle: job?.title,
+        }}
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto bg-brand-bg px-4 py-6 md:p-8">
+        <SafetyNote />
         {pending ? (
-          <Bubble message={pending} mine onRetry={() => deliver(pending.body)} />
+          <div className="mt-5">
+            <Bubble message={pending} mine onRetry={() => deliver(pending.body)} />
+          </div>
         ) : (
-          <p className="mx-auto max-w-xs pt-6 text-center text-[13px] text-muted">
-            {candidate.full_name} will see your chat once you send your first message.
+          <p className="mx-auto max-w-sm pt-6 text-center text-[15px] font-medium leading-normal text-brand-slate">
+            {name} will see your chat once you send your first message.
           </p>
         )}
       </div>
@@ -440,7 +538,8 @@ export function NewConversation({ applicantId, jobId, fullScreen = false }) {
             deliver(text)
             return true
           }}
-          placeholder="Say hi and tell them about the gig 👋"
+          placeholder={`Message ${firstName(name)}…`}
+          quickReplies={quickRepliesFor(false)}
           autoFocus
         />
       )}

@@ -5,6 +5,7 @@ import Modal from '../components/Modal.jsx'
 import Toast, { useToast } from '../components/Toast.jsx'
 import ProfileForm from '../components/ProfileForm.jsx'
 import { btnPrimary, btnText } from '../components/ui.js'
+import { focusRing } from '../components/brand/brandStyles.js'
 import { useAuth } from '../lib/auth.jsx'
 import { rowToForm, saveProfileRow } from '../lib/profiles.js'
 import { safeNext } from '../lib/redirect.js'
@@ -45,67 +46,76 @@ export default function Profile() {
   }
 
   return (
-    // Bottom padding on phones keeps the last fields clear of the pinned save bar.
-    <div className="pb-24 sm:pb-0">
-      <BackLink />
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight">Your profile</h1>
-      <p className="mt-2 text-muted">
-        Creators on InfluHunt can find you and see this profile. Your email and phone number are never shown.
-      </p>
-
-      <div className="mt-6 rounded-card bg-white p-6">
-        <ProfileForm
-          initial={initial}
-          sessionEmail={user.email}
-          emailHint={emailHint}
-          submitLabel={submitLabel}
-          onSubmit={handleSubmit}
-          onFirstEdit={() => track('profile_started')}
+    <div className="min-h-screen bg-brand-bg font-brand text-brand-navy">
+      {/* Bottom padding on phones keeps the last fields clear of the pinned save bar. */}
+      <div className="mx-auto w-full max-w-[744px] px-6 pb-28 pt-10 sm:pb-20">
+        <BackLink
+          className={`inline-flex items-center gap-1.5 rounded text-base font-bold text-brand-rust hover:underline ${focusRing}`}
         />
-      </div>
+        <h1 className="mt-6 text-[38px] font-extrabold leading-[1.05] tracking-[-0.035em] text-brand-navy md:text-[52px]">
+          Your profile
+        </h1>
+        <p className="mt-3.5 text-[17px] font-medium leading-[26px] text-brand-slate">
+          Creators on InfluHunt can find you and see this profile. Your email and phone number are never shown.
+        </p>
 
-      {profile?.profile_completed && (
-        <div className="mt-8 text-center sm:text-left">
-          <button
-            type="button"
-            onClick={() => setDeleteStep('confirm')}
-            className="text-sm text-muted transition-colors duration-200 ease-in-out hover:text-ink"
-          >
-            Delete my account
-          </button>
+        <div className="mt-7 rounded-[20px] border border-brand-border bg-white p-5 sm:p-8">
+          <ProfileForm
+            initial={initial}
+            sessionEmail={user.email}
+            emailHint={emailHint}
+            submitLabel={submitLabel}
+            onSubmit={handleSubmit}
+            onFirstEdit={() => track('profile_started')}
+          />
         </div>
-      )}
 
-      {deleteStep === 'confirm' && (
-        <Modal title="Delete your account?" onClose={() => setDeleteStep(null)}>
-          <p className="text-muted">This deletes your profile and applications. This can't be undone.</p>
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={() => setDeleteStep(null)} className={btnText}>
-              Cancel
-            </button>
+        {profile?.profile_completed && (
+          <div className="mt-6">
             <button
               type="button"
-              onClick={handleDelete}
-              className="inline-flex items-center justify-center rounded-full bg-red-600 px-6 py-3 text-base font-medium text-white transition-opacity duration-200 ease-in-out hover:opacity-90"
+              onClick={() => setDeleteStep('confirm')}
+              className={`whitespace-nowrap rounded text-sm font-semibold text-brand-rust underline transition-colors duration-200 ease-in-out hover:text-brand-navy ${focusRing}`}
             >
-              Delete
+              Delete my account
             </button>
           </div>
-        </Modal>
-      )}
+        )}
+      </div>
 
-      {deleteStep === 'unavailable' && (
-        <Modal title="Not available yet" onClose={() => setDeleteStep(null)}>
-          <p className="text-muted">Deleting accounts isn't ready yet. Nothing has been deleted.</p>
-          <div className="mt-6 flex justify-end">
-            <button type="button" onClick={() => setDeleteStep(null)} className={`${btnPrimary} w-full sm:w-auto`}>
-              OK
-            </button>
-          </div>
-        </Modal>
-      )}
+      {/* Not restyled yet: the pop-ups and toast keep the app's system font and colours. */}
+      <div className="font-sans text-ink">
+        {deleteStep === 'confirm' && (
+          <Modal title="Delete your account?" onClose={() => setDeleteStep(null)}>
+            <p className="text-muted">This deletes your profile and applications. This can't be undone.</p>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setDeleteStep(null)} className={btnText}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="inline-flex items-center justify-center rounded-full bg-red-600 px-6 py-3 text-base font-medium text-white transition-opacity duration-200 ease-in-out hover:opacity-90"
+              >
+                Delete
+              </button>
+            </div>
+          </Modal>
+        )}
 
-      <Toast show={toastVisible}>Saved</Toast>
+        {deleteStep === 'unavailable' && (
+          <Modal title="Not available yet" onClose={() => setDeleteStep(null)}>
+            <p className="text-muted">Deleting accounts isn't ready yet. Nothing has been deleted.</p>
+            <div className="mt-6 flex justify-end">
+              <button type="button" onClick={() => setDeleteStep(null)} className={`${btnPrimary} w-full sm:w-auto`}>
+                OK
+              </button>
+            </div>
+          </Modal>
+        )}
+
+        <Toast show={toastVisible}>Saved</Toast>
+      </div>
     </div>
   )
 }

@@ -12,3 +12,11 @@ body {
 body {
   @apply font-sans antialiased;
 }
+
+/* overflow-x: hidden on body makes it a scroll container, so position: sticky never sticks.
+   The job form needs its preview and action bar to stick, so on that page (the class is set
+   by JobForm.jsx) clip instead: same "no sideways scroll", but sticky works. */
+html.sticky-page,
+html.sticky-page body {
+  overflow-x: clip;
+}

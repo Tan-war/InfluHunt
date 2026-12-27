@@ -3,7 +3,9 @@ import { useBlocker } from 'react-router-dom'
 import { Briefcase, Camera, FolderOpen, Link2, Palette, Plus, SquarePlay, X } from 'lucide-react'
 import Modal from './Modal.jsx'
 import { EXPERIENCE_LEVELS, JOB_PLATFORMS, JOB_TYPES } from '../lib/jobs.js'
-import { btnPrimary, btnSecondary, btnText, inputClass } from './ui.js'
+import { btnPrimary, btnText } from './ui.js'
+import { btnNavy, focusRing } from './brand/brandStyles.js'
+import { BrandCounter, BrandField, BrandSection, brandChip, brandInput, brandTextarea } from './brand/brandForm.jsx'
 
 // Types of creator. Also the Type of creator filter on Find Talent.
 export const ROLES = [
@@ -40,6 +42,10 @@ const PLATFORMS = [
   { name: 'LinkedIn', hosts: ['linkedin.com'], Icon: Briefcase },
 ]
 
+// Icon for a platform name ("YouTube", "Instagram", ...), or null when there isn't one.
+// Shared with the recruiter public page's platform chips.
+export const platformIcon = (name) => PLATFORMS.find((p) => p.name === name)?.Icon ?? null
+
 // Returns { platform } for a usable full link, or null. Links must start with http(s)://.
 // Platform links also need a path or handle (https://youtube.com alone isn't your work);
 // other sites may be a bare domain, since many portfolios live at the root.
@@ -66,6 +72,18 @@ const newLinkRow = (url = '') => ({ id: `${Date.now()}-${Math.random()}`, url })
 
 // Capitalise the first letter of each word, leaving the rest as typed.
 const capitalise = (text) => text.trim().replace(/(^|\s)(\S)/g, (_, space, ch) => space + ch.toUpperCase())
+
+// Initials for the photo placeholder: first letters of the first two words, or ?.
+const initialsOf = (name) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join('') || '?'
+
+const outlinePill = `inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-navy text-[15px] font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white`
 
 // Stored profile → form values. Older profiles are mapped where a new field replaces an old one.
 function toFormValues(stored, sessionEmail) {
@@ -361,9 +379,9 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-8">
-      <Section title="About you">
-        <Field label="Name" error={errorFor('name')} htmlFor={`${id}-name`}>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate>
+      <BrandSection title="About you">
+        <BrandField label="Name" error={errorFor('name')} htmlFor={`${id}-name`}>
           <input
             id={`${id}-name`}
             value={values.name}
@@ -374,11 +392,11 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
             }}
             autoComplete="name"
             aria-invalid={!!errorFor('name')}
-            className={inputClass(errorFor('name'))}
+            className={brandInput(errorFor('name'))}
           />
-        </Field>
+        </BrandField>
 
-        <Field
+        <BrandField
           label="What do you do, or want to try?"
           hint="Pick up to 3."
           error={errorFor('roles') || errorFor('roleOther')}
@@ -394,7 +412,7 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                   aria-pressed={selected}
                   disabled={!selected && values.roles.length >= MAX_ROLES}
                   onClick={() => toggleRole(role)}
-                  className={chipClass(selected)}
+                  className={brandChip(selected)}
                 >
                   {role}
                 </button>
@@ -409,12 +427,12 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
               onBlur={() => touch('roleOther')}
               placeholder="What would you like to try?"
               aria-invalid={!!errorFor('roleOther')}
-              className={`${inputClass(errorFor('roleOther'))} mt-3`}
+              className={`${brandInput(errorFor('roleOther'))} mt-3`}
             />
           )}
-        </Field>
+        </BrandField>
 
-        <Field
+        <BrandField
           label="Show us your work"
           hint="Portfolio, YouTube, Instagram, Behance or a Google Drive folder."
           error={values.noWorkYet ? errorFor('startingNote') : errorFor('work')}
@@ -435,7 +453,7 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                             size={18}
                             aria-hidden="true"
                             className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${
-                              platformName ? 'text-ink' : 'text-muted'
+                              platformName ? 'text-brand-navy' : 'text-brand-slate'
                             }`}
                           />
                           <input
@@ -451,7 +469,7 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                             }}
                             placeholder="https://"
                             aria-invalid={!!linkError}
-                            className={`${inputClass(linkError)} pl-11`}
+                            className={`${brandInput(linkError)} pl-11`}
                           />
                         </span>
                         {(values.linkRows.length > 1 || row.url) && (
@@ -459,13 +477,13 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                             type="button"
                             onClick={() => removeLink(row.id)}
                             aria-label={`Remove link ${index + 1}`}
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-200 ease-in-out hover:bg-page hover:text-ink"
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brand-slate transition-colors duration-200 ease-in-out hover:bg-brand-lilac hover:text-brand-navy ${focusRing}`}
                           >
                             <X size={18} />
                           </button>
                         )}
                       </div>
-                      {linkError && <p className="mt-1.5 text-sm text-red-600">{linkError}</p>}
+                      {linkError && <p className="mt-1.5 text-sm font-medium text-red-600">{linkError}</p>}
                     </li>
                   )
                 })}
@@ -474,7 +492,7 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                 <button
                   type="button"
                   onClick={() => set('linkRows')([...values.linkRows, newLinkRow()])}
-                  className={`${btnSecondary} mt-3 gap-1.5 px-4 py-2 text-sm`}
+                  className={`${outlinePill} mt-3 px-4 ${focusRing}`}
                 >
                   <Plus size={16} />
                   Add another link
@@ -483,7 +501,7 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
             </>
           )}
 
-          <label className={`flex cursor-pointer items-start gap-2 text-base ${values.noWorkYet ? '' : 'mt-4'}`}>
+          <label className={`flex cursor-pointer items-start gap-2.5 text-[15px] font-medium text-brand-navy ${values.noWorkYet ? '' : 'mt-4'}`}>
             <input
               type="checkbox"
               checked={values.noWorkYet}
@@ -491,14 +509,14 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                 touch('work')
                 set('noWorkYet')(e.target.checked)
               }}
-              className="mt-1 h-4 w-4 shrink-0 accent-accent"
+              className={`mt-0.5 h-[18px] w-[18px] shrink-0 accent-brand-navy ${focusRing}`}
             />
             I'm just starting and don't have work to show yet
           </label>
 
           {values.noWorkYet && (
             <div className="mt-3">
-              <label htmlFor={`${id}-starting`} className="mb-1.5 block text-sm font-medium">
+              <label htmlFor={`${id}-starting`} className="mb-2 block text-sm font-bold text-brand-navy">
                 Tell creators what you'd like to try first and why.
               </label>
               <textarea
@@ -508,14 +526,14 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                 onChange={onText('startingNote')}
                 onBlur={() => touch('startingNote')}
                 aria-invalid={!!errorFor('startingNote')}
-                className={inputClass(errorFor('startingNote'))}
+                className={brandTextarea(errorFor('startingNote'))}
               />
-              <Counter length={values.startingNote.length} />
+              <BrandCounter length={values.startingNote.length} />
             </div>
           )}
-        </Field>
+        </BrandField>
 
-        <Field label="Skills" hint="Type or pick a skill. Up to 5." error={errorFor('skills')} htmlFor={`${id}-skills`}>
+        <BrandField label="Skills" hint="Type or pick a skill. Up to 5. Press Enter to add." error={errorFor('skills')} htmlFor={`${id}-skills`}>
           <div className="relative">
             <input
               id={`${id}-skills`}
@@ -531,22 +549,22 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
               onBlur={() => touch('skills')}
               placeholder={skillsFull ? 'That’s 5. Remove one to add another.' : 'e.g. Premiere Pro'}
               aria-invalid={!!errorFor('skills')}
-              className={`${inputClass(errorFor('skills'))} pr-16 disabled:bg-page disabled:text-muted`}
+              className={`${brandInput(errorFor('skills'))} pr-16`}
             />
-            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[13px] text-muted">
+            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-medium text-brand-slate">
               {values.skills.length} of {MAX_SKILLS}
             </span>
           </div>
           {values.skills.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-2">
               {values.skills.map((skill) => (
-                <li key={skill} className="flex items-center gap-1 rounded-full bg-page py-1 pl-3 pr-1 text-sm">
+                <li key={skill} className="flex h-8 items-center gap-1 whitespace-nowrap rounded-full bg-brand-lilac pl-3.5 pr-1.5 text-[15px] font-semibold text-brand-navy">
                   {skill}
                   <button
                     type="button"
                     onClick={() => set('skills')(values.skills.filter((s) => s !== skill))}
                     aria-label={`Remove ${skill}`}
-                    className="flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors duration-200 ease-in-out hover:bg-line hover:text-ink"
+                    className={`flex h-[22px] w-[22px] items-center justify-center rounded-full text-brand-navy transition-colors duration-200 ease-in-out hover:bg-white ${focusRing}`}
                   >
                     <X size={14} />
                   </button>
@@ -556,7 +574,7 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
           )}
           {suggestions.length > 0 && !skillsFull && (
             <div className="mt-3">
-              <p className="mb-2 text-[13px] text-muted">Suggestions</p>
+              <p className="mb-2 text-[13px] font-medium text-brand-slate">Suggestions</p>
               <ul className="flex flex-wrap gap-2">
                 {suggestions.map((skill) => (
                   <li key={skill}>
@@ -566,7 +584,7 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                         touch('skills')
                         addSkill(skill)
                       }}
-                      className={`${chipClass(false)} inline-flex items-center gap-1 py-1.5 pl-3`}
+                      className={`${brandChip(false)} gap-1.5`}
                     >
                       <Plus size={14} aria-hidden="true" />
                       {skill}
@@ -576,9 +594,9 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
               </ul>
             </div>
           )}
-        </Field>
+        </BrandField>
 
-        <Field label="Short bio" error={errorFor('about')} htmlFor={`${id}-about`}>
+        <BrandField label="Short bio" error={errorFor('about')} htmlFor={`${id}-about`}>
           <textarea
             id={`${id}-about`}
             rows={4}
@@ -587,14 +605,14 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
             onBlur={() => touch('about')}
             placeholder="e.g. Final-year student in Hyderabad. I shoot street and portrait photos and want to learn how creators plan a shoot for a brand."
             aria-invalid={!!errorFor('about')}
-            className={inputClass(errorFor('about'))}
+            className={brandTextarea(errorFor('about'))}
           />
-          <Counter length={values.about.length} />
-        </Field>
-      </Section>
+          <BrandCounter length={values.about.length} />
+        </BrandField>
+      </BrandSection>
 
-      <Section title="What you're looking for">
-        <Field label="Experience" optional group>
+      <BrandSection title="What you're looking for">
+        <BrandField label="Experience" optional group>
           <div className="flex flex-wrap gap-2">
             {EXPERIENCE_LEVELS.map(({ value, label }) => (
               <button
@@ -602,15 +620,15 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                 type="button"
                 aria-pressed={values.experience === value}
                 onClick={() => set('experience')(values.experience === value ? '' : value)}
-                className={chipClass(values.experience === value)}
+                className={brandChip(values.experience === value)}
               >
                 {label}
               </button>
             ))}
           </div>
-        </Field>
+        </BrandField>
 
-        <Field label="Job types you're open to" optional group>
+        <BrandField label="Job types you're open to" optional group>
           <div className="flex flex-wrap gap-2">
             {JOB_TYPES.map(({ value, label }) => (
               <button
@@ -618,15 +636,15 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                 type="button"
                 aria-pressed={values.jobTypes.includes(value)}
                 onClick={() => set('jobTypes')(toggleIn(values.jobTypes, value))}
-                className={chipClass(values.jobTypes.includes(value))}
+                className={brandChip(values.jobTypes.includes(value))}
               >
                 {label}
               </button>
             ))}
           </div>
-        </Field>
+        </BrandField>
 
-        <Field label="Platforms you've worked on" optional group>
+        <BrandField label="Platforms you've worked on" optional group>
           <div className="flex flex-wrap gap-2">
             {JOB_PLATFORMS.map((platform) => (
               <button
@@ -634,17 +652,17 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                 type="button"
                 aria-pressed={values.platforms.includes(platform)}
                 onClick={() => set('platforms')(toggleIn(values.platforms, platform))}
-                className={chipClass(values.platforms.includes(platform))}
+                className={brandChip(values.platforms.includes(platform))}
               >
                 {platform}
               </button>
             ))}
           </div>
-        </Field>
-      </Section>
+        </BrandField>
+      </BrandSection>
 
-      <Section title="Contact and extras">
-        <Field label="Email" error={errorFor('email')} htmlFor={`${id}-email`}>
+      <BrandSection title="Contact and extras">
+        <BrandField label="Email" error={errorFor('email')} htmlFor={`${id}-email`}>
           <input
             id={`${id}-email`}
             type="email"
@@ -654,29 +672,32 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
             onChange={onText('email')}
             onBlur={() => touch('email')}
             aria-invalid={!!errorFor('email')}
-            className={`${inputClass(errorFor('email'))} read-only:bg-page read-only:text-muted`}
+            className={brandInput(errorFor('email'))}
           />
-          {!emailEditable && emailHint && <p className="mt-1.5 text-[13px] text-muted">{emailHint}</p>}
-        </Field>
+          {!emailEditable && emailHint && <p className="mt-1.5 text-[13px] font-medium text-brand-slate">{emailHint}</p>}
+        </BrandField>
 
-        <Field label="Photo" optional error={photoError} htmlFor={`${id}-photo`}>
+        <BrandField label="Photo" optional error={photoError} htmlFor={`${id}-photo`}>
           <div className="flex items-center gap-4">
-            <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-page text-muted">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-peach text-[22px] font-extrabold text-brand-navy">
               {values.photo ? (
                 <img src={values.photo} alt="Your photo" className="h-full w-full object-cover" />
               ) : (
-                <Camera size={24} strokeWidth={1.75} />
+                <span aria-hidden="true">{initialsOf(values.name)}</span>
               )}
             </span>
-            <label htmlFor={`${id}-photo`} className={`${btnSecondary} cursor-pointer px-5 py-2 text-sm`}>
-              {values.photo ? 'Change photo' : 'Choose photo'}
-            </label>
-            <input id={`${id}-photo`} type="file" accept="image/*" onChange={onPhoto} className="sr-only" />
+            {/* The file input is visually hidden, so its focus ring shows on the wrapper. */}
+            <span className="relative inline-flex rounded-full focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-orange">
+              <label htmlFor={`${id}-photo`} className={`${outlinePill} cursor-pointer px-[18px]`}>
+                {values.photo ? 'Change photo' : 'Choose photo'}
+              </label>
+              <input id={`${id}-photo`} type="file" accept="image/*" onChange={onPhoto} className="sr-only" />
+            </span>
           </div>
-        </Field>
+        </BrandField>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          <Field label="City" optional htmlFor={`${id}-city`}>
+        <div className="grid grid-cols-1 items-start gap-7 sm:grid-cols-2 sm:gap-x-6">
+          <BrandField label="City" optional htmlFor={`${id}-city`}>
             <input
               id={`${id}-city`}
               value={values.location}
@@ -684,10 +705,10 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
               onBlur={() => set('location')(capitalise(values.location))}
               autoComplete="address-level2"
               placeholder="e.g. Pune"
-              className={inputClass(false)}
+              className={brandInput(false)}
             />
-          </Field>
-          <Field
+          </BrandField>
+          <BrandField
             label="Phone number"
             optional
             hint="Only used by InfluHunt to reach you. Never shown on the site."
@@ -695,7 +716,7 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
             htmlFor={`${id}-phone`}
           >
             <span className="relative block">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-muted">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base font-medium text-brand-slate">
                 +91
               </span>
               <input
@@ -712,46 +733,57 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
                 }}
                 onBlur={() => touch('phone')}
                 aria-invalid={!!errorFor('phone')}
-                className={`${inputClass(errorFor('phone'))} pl-14`}
+                className={`${brandInput(errorFor('phone'))} pl-14`}
               />
             </span>
-          </Field>
+          </BrandField>
         </div>
 
-        <Field label="Your own channel or page" optional htmlFor={`${id}-channel`}>
+        <BrandField label="Your own channel or page" optional htmlFor={`${id}-channel`}>
           <input
             id={`${id}-channel`}
             value={values.channel}
             onChange={onText('channel')}
             placeholder="Channel name or link"
-            className={inputClass(false)}
+            className={brandInput(false)}
           />
-        </Field>
-      </Section>
+        </BrandField>
+      </BrandSection>
 
-      {saveError && <p className="text-sm text-red-600">{saveError}</p>}
+      {saveError && <p className="mt-10 text-sm font-medium text-red-600">{saveError}</p>}
 
       {/* Pinned to the bottom of the screen on phones (fixed, like the job page's Apply bar,
           because the global overflow-x on html/body stops position: sticky from working);
           a normal footer from 640px up. The page adds bottom padding on phones to match. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/90 px-6 py-3 backdrop-blur sm:static sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6 sm:backdrop-blur-none">
-        <button type="submit" disabled={saving} className={`${btnPrimary} w-full sm:w-auto`}>
+      <div
+        className={`fixed inset-x-0 bottom-0 z-20 border-t border-brand-border bg-white px-5 py-3 sm:static sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-7 ${
+          saveError ? 'sm:mt-4' : 'sm:mt-10'
+        }`}
+      >
+        <button
+          type="submit"
+          disabled={saving}
+          className={`${btnNavy} w-full font-extrabold disabled:cursor-default disabled:opacity-50 sm:h-[52px] sm:w-auto sm:px-8 sm:text-[17px]`}
+        >
           {saving ? 'Saving…' : submitLabel}
         </button>
       </div>
 
+      {/* Not restyled yet: keeps the app's system font and colours inside the brand page. */}
       {blocker.state === 'blocked' && (
-        <Modal title="Discard your changes?" onClose={() => blocker.reset()}>
-          <p className="text-muted">You have unsaved changes on your profile.</p>
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={() => blocker.proceed()} className={btnText}>
-              Discard
-            </button>
-            <button type="button" onClick={() => blocker.reset()} className={btnPrimary}>
-              Keep editing
-            </button>
-          </div>
-        </Modal>
+        <div className="font-sans text-ink">
+          <Modal title="Discard your changes?" onClose={() => blocker.reset()}>
+            <p className="text-muted">You have unsaved changes on your profile.</p>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => blocker.proceed()} className={btnText}>
+                Discard
+              </button>
+              <button type="button" onClick={() => blocker.reset()} className={btnPrimary}>
+                Keep editing
+              </button>
+            </div>
+          </Modal>
+        </div>
       )}
     </form>
   )

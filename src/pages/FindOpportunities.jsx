@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
-import { ChevronDown, Search } from 'lucide-react'
 import Modal from '../components/Modal.jsx'
 import ApplicationTracker from '../components/ApplicationTracker.jsx'
 import CreatorChatLink from '../components/chat/CreatorChatLink.jsx'
 import Spinner from '../components/Spinner.jsx'
+import { container, focusRing } from '../components/brand/brandStyles.js'
 import {
   EXPERIENCE_LEVELS,
   JOB_TYPES,
@@ -23,7 +23,7 @@ const LOCATION_FILTER = { Remote: 'remote', 'On-site': 'city', Hybrid: 'hybrid' 
 const FILTERS = [
   { key: 'jobType', param: 'type', label: 'Job type', options: ['All', ...JOB_TYPES.map((t) => t.label)] },
   { key: 'experience', param: 'experience', label: 'Experience', options: ['All', ...EXPERIENCE_LEVELS.map((e) => e.label)] },
-  { key: 'location', param: 'mode', label: 'Location', options: ['All', ...Object.keys(LOCATION_FILTER)] },
+  { key: 'location', param: 'mode', label: 'Work mode', options: ['All', ...Object.keys(LOCATION_FILTER)] },
   { key: 'pay', param: 'pay', label: 'Pay', options: ['All', 'Paid', 'Unpaid'] },
 ]
 
@@ -47,6 +47,87 @@ function matchesFilters(job, filters) {
   if (filters.pay === 'Paid' && job.pay_type === 'unpaid') return false
   if (filters.pay === 'Unpaid' && job.pay_type !== 'unpaid') return false
   return true
+}
+
+const statusText = 'mt-12 text-center text-[17px] font-medium text-brand-slate'
+
+// One filter as a row of pills. Clicking a pill sets that option in the URL.
+function FilterGroup({ label, options, value, onSelect }) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="text-sm font-bold text-brand-navy">{label}</p>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {options.map((option) => {
+          const active = option === value
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelect(option)}
+              className={`inline-flex h-9 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors duration-200 ease-in-out ${focusRing} ${
+                active
+                  ? 'border-brand-navy bg-brand-navy text-white'
+                  : 'border-brand-border bg-white text-brand-navy hover:border-brand-navy'
+              }`}
+            >
+              {option}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+const cardChip = 'inline-flex h-7 items-center rounded-full bg-brand-lilac px-3 text-[13px] font-semibold text-brand-navy'
+
+function OpportunityCard({ job, applied, onViewApplication }) {
+  return (
+    <li className="flex flex-col overflow-hidden rounded-card border border-brand-border bg-white transition duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(23,20,46,0.08)]">
+      <div className="flex h-[52px] items-center justify-between gap-3 bg-brand-peach px-5">
+        <span className="truncate text-[15px] font-extrabold text-brand-navy">{job.brand_name}</span>
+        {job.platforms[0] && (
+          <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-white px-2.5 text-[13px] font-semibold text-brand-navy">
+            {job.platforms[0]}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-5">
+        <h2 className="text-2xl font-extrabold leading-[1.2] tracking-[-0.02em] text-brand-navy">{job.title}</h2>
+        {job.niche && <p className="mt-2 text-[15px] font-medium text-brand-slate">{job.niche}</p>}
+        <div className="mt-2 flex flex-wrap gap-2">
+          <span className={cardChip}>{formatJobLocation(job)}</span>
+          <span className={cardChip}>{jobTypeLabel(job.job_type)}</span>
+        </div>
+
+        <div className="mt-auto">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-brand-border pt-3">
+            <p className="text-lg font-extrabold text-brand-navy">{formatJobPay(job)}</p>
+            <Link
+              to={`/jobs/${job.id}`}
+              state={{ fromList: true }}
+              className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand-navy px-[22px] text-base font-bold text-white transition-opacity duration-200 ease-in-out hover:opacity-90 ${focusRing}`}
+            >
+              View details
+            </Link>
+          </div>
+          {applied && (
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={onViewApplication}
+                className={`rounded text-sm font-semibold text-brand-rust hover:underline ${focusRing}`}
+              >
+                View application
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </li>
+  )
 }
 
 export default function FindOpportunities() {
@@ -130,145 +211,97 @@ export default function FindOpportunities() {
   }, [search, loaded])
 
   return (
-    <div>
-      <h1 className="text-3xl font-semibold tracking-tight">Find Opportunities</h1>
-      <p className="mt-2 max-w-2xl text-muted">
-        Work behind the scenes with creators you already watch. Pick up real gigs, learn by doing, and build your
-        portfolio without going all in.
-      </p>
+    <div className="min-h-screen bg-brand-bg font-brand text-brand-navy">
+      <div className={`${container} pb-20 pt-[50px]`}>
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <div>
+            <h1 className="text-[38px] font-extrabold leading-[1.05] tracking-[-0.035em] text-brand-navy md:text-[52px]">
+              Find opportunities
+            </h1>
+            <p className="mt-1.5 text-lg font-medium text-brand-slate">Work with influencers you already watch.</p>
+          </div>
+          <div className="w-full lg:w-[420px] lg:shrink-0">
+            <label htmlFor="job-search" className="block text-sm font-bold text-brand-navy">
+              Search
+            </label>
+            <input
+              id="job-search"
+              type="search"
+              value={query}
+              onChange={(e) => updateParams({ q: e.target.value })}
+              placeholder="Search role or channel"
+              className={`mt-2 h-12 w-full rounded-[14px] border border-brand-border bg-white px-[18px] text-[17px] font-medium text-brand-navy placeholder:text-brand-slate transition-colors duration-200 ease-in-out focus:border-brand-navy ${focusRing}`}
+            />
+          </div>
+        </div>
 
-      <label className="relative mt-6 block">
-        <span className="sr-only">Search role or channel</span>
-        <Search
-          size={18}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
-        />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => updateParams({ q: e.target.value })}
-          placeholder="Search role or channel"
-          className="w-full rounded-input border border-line bg-white py-3 pl-11 pr-4 text-base text-ink placeholder:text-muted outline-none transition-colors duration-200 ease-in-out focus:border-accent"
-        />
-      </label>
+        <div className="mt-5 flex flex-col gap-5 rounded-[20px] bg-brand-lilac p-5 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:px-6">
+          {FILTERS.map(({ key, param, label, options }) => (
+            <FilterGroup
+              key={key}
+              label={label}
+              options={options}
+              value={filters[key]}
+              onSelect={(option) => updateParams({ [param]: option })}
+            />
+          ))}
+        </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {FILTERS.map(({ key, param, label, options }) => (
-          <label key={key} className="block">
-            <span className="mb-1 block text-xs text-muted">{label}</span>
-            <span className="relative block">
-              <select
-                value={filters[key]}
-                onChange={(e) => updateParams({ [param]: e.target.value })}
-                className="w-full appearance-none rounded-input border border-line bg-white py-2.5 pl-3 pr-9 text-sm text-ink outline-none transition-colors duration-200 ease-in-out focus:border-accent"
-              >
-                {options.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={16}
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
+        <div className="mt-6 flex items-center justify-between gap-4">
+          <p className="text-[15px] font-medium text-brand-slate">
+            {loaded ? `Showing ${results.length} ${results.length === 1 ? 'opportunity' : 'opportunities'}` : ' '}
+          </p>
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={() => updateParams(Object.fromEntries(FILTERS.map(({ param }) => [param, null])))}
+              className={`rounded text-[15px] font-semibold text-brand-rust hover:underline ${focusRing}`}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        {loadError ? (
+          <p className={statusText}>Couldn't load opportunities. Please refresh to try again.</p>
+        ) : !loaded ? (
+          <div className="mt-12">
+            <Spinner label="Loading opportunities" />
+          </div>
+        ) : jobs.length === 0 ? (
+          <p className={statusText}>No opportunities yet. New gigs are added every week.</p>
+        ) : results.length === 0 ? (
+          <p className={statusText}>No opportunities match. Try clearing a filter.</p>
+        ) : (
+          <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {results.map((job) => (
+              <OpportunityCard
+                key={job.id}
+                job={job}
+                applied={Boolean(applications[job.id])}
+                onViewApplication={() => setTrackedJob(job)}
               />
-            </span>
-          </label>
-        ))}
-      </div>
-
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <p className="text-sm text-muted">
-          {loaded ? `Showing ${results.length} ${results.length === 1 ? 'opportunity' : 'opportunities'}` : ' '}
-        </p>
-        {hasActiveFilter && (
-          <button
-            type="button"
-            onClick={() => updateParams(Object.fromEntries(FILTERS.map(({ param }) => [param, null])))}
-            className="text-sm text-accent transition-opacity duration-200 ease-in-out hover:opacity-80"
-          >
-            Clear filters
-          </button>
+            ))}
+          </ul>
         )}
       </div>
 
-      {loadError ? (
-        <p className="mt-10 text-center text-muted">Couldn't load opportunities. Please refresh to try again.</p>
-      ) : !loaded ? (
-        <Spinner label="Loading opportunities" />
-      ) : jobs.length === 0 ? (
-        <p className="mt-10 text-center text-muted">No opportunities yet. New gigs are added every week.</p>
-      ) : results.length === 0 ? (
-        <p className="mt-10 text-center text-muted">No opportunities match. Try clearing a filter.</p>
-      ) : (
-        <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {results.map((job) => (
-            <li
-              key={job.id}
-              className="flex flex-col rounded-card bg-white p-5 transition duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-lg"
-            >
-              <div className="flex items-baseline gap-2">
-                <span className="truncate text-sm font-medium">{job.brand_name}</span>
-                {job.platforms[0] && <span className="shrink-0 text-xs text-muted">{job.platforms[0]}</span>}
-              </div>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight">{job.title}</h2>
-              {job.niche && <p className="text-sm text-muted">{job.niche}</p>}
-
-              <dl className="mt-4 space-y-1 text-sm">
-                <div>
-                  <dt className="sr-only">Location</dt>
-                  <dd>{formatJobLocation(job)}</dd>
-                </div>
-                <div>
-                  <dt className="sr-only">Job type</dt>
-                  <dd>{jobTypeLabel(job.job_type)}</dd>
-                </div>
-                <div>
-                  <dt className="sr-only">Pay</dt>
-                  <dd className="font-medium">{formatJobPay(job)}</dd>
-                </div>
-                <div>
-                  <dt className="sr-only">Contact email</dt>
-                  <dd className="break-all text-muted">{job.contact_email}</dd>
-                </div>
-              </dl>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Link
-                  to={`/jobs/${job.id}`}
-                  state={{ fromList: true }}
-                  className="rounded-full border border-accent px-5 py-2 text-sm font-medium text-accent transition-colors duration-200 ease-in-out hover:bg-accent hover:text-white"
-                >
-                  View details
-                </Link>
-                {applications[job.id] && (
-                  <button
-                    type="button"
-                    onClick={() => setTrackedJob(job)}
-                    className="rounded-full border border-line px-5 py-2 text-sm font-medium text-ink transition-colors duration-200 ease-in-out hover:border-ink"
-                  >
-                    View application
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
+      {/* Not restyled yet: keeps the app's system font and colours inside the brand page. */}
       {trackedJob && (
-        <Modal
-          title="Your application"
-          onClose={() => setTrackedJob(null)}
-          closeOnBackdrop
-        >
-          <p className="font-medium">{trackedJob.title}</p>
-          <p className="text-sm text-muted">{trackedJob.brand_name}</p>
-          <div className="mt-6">
-            <ApplicationTracker status={applications[trackedJob.id]?.status ?? 'applied'} />
-          </div>
-          <CreatorChatLink recruiterId={trackedJob.recruiter_id} status={applications[trackedJob.id]?.status} />
-        </Modal>
+        <div className="font-sans text-ink">
+          <Modal
+            title="Your application"
+            onClose={() => setTrackedJob(null)}
+            closeOnBackdrop
+          >
+            <p className="font-medium">{trackedJob.title}</p>
+            <p className="text-sm text-muted">{trackedJob.brand_name}</p>
+            <div className="mt-6">
+              <ApplicationTracker status={applications[trackedJob.id]?.status ?? 'applied'} />
+            </div>
+            <CreatorChatLink recruiterId={trackedJob.recruiter_id} status={applications[trackedJob.id]?.status} />
+          </Modal>
+        </div>
       )}
     </div>
   )

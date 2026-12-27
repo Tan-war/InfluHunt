@@ -3,7 +3,9 @@ import { X } from 'lucide-react'
 
 // Soft fade-in pop-up. Closes with the close button or Escape,
 // and on a backdrop click when closeOnBackdrop is set.
-export default function Modal({ title, onClose, closeOnBackdrop = false, children }) {
+// brand: the navy/orange look (My job listings): 480px wide, an icon above the title, no
+// close button (the pop-up's own buttons and Escape close it).
+export default function Modal({ title, onClose, closeOnBackdrop = false, brand = false, icon = null, children }) {
   const [shown, setShown] = useState(false)
   const titleId = useId()
   const onCloseRef = useRef(onClose)
@@ -26,13 +28,27 @@ export default function Modal({ title, onClose, closeOnBackdrop = false, childre
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ease-in-out ${
-        shown ? 'opacity-100' : 'opacity-0'
-      }`}
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-in-out ${
+        brand ? 'bg-brand-navy/40' : 'bg-black/40'
+      } ${shown ? 'opacity-100' : 'opacity-0'}`}
       onMouseDown={(e) => {
         if (closeOnBackdrop && e.target === e.currentTarget) onClose()
       }}
     >
+      {brand ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          className="max-h-[90vh] w-full max-w-[480px] overflow-y-auto rounded-[24px] bg-white p-6 font-brand text-brand-navy shadow-xl sm:p-8"
+        >
+          {icon}
+          <h2 id={titleId} className={`${icon ? 'mt-5 ' : ''}text-2xl font-extrabold tracking-[-0.015em] text-brand-navy`}>
+            {title}
+          </h2>
+          {children}
+        </div>
+      ) : (
       <div
         role="dialog"
         aria-modal="true"
@@ -54,6 +70,7 @@ export default function Modal({ title, onClose, closeOnBackdrop = false, childre
         </div>
         <div className="mt-4">{children}</div>
       </div>
+      )}
     </div>
   )
 }

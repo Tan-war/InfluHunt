@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 // const [toastVisible, showToast] = useToast(); call showToast() and it hides after 2.5s.
 export function useToast() {
@@ -13,7 +13,8 @@ export function useToast() {
 }
 
 // Short confirmation at the bottom of the screen. Sits above a pinned save bar on phones.
-export default function Toast({ show, children }) {
+// error: an alert icon instead of the tick, for a short "that didn't work" message.
+export default function Toast({ show, error = false, children }) {
   return (
     <div
       role="status"
@@ -24,7 +25,7 @@ export default function Toast({ show, children }) {
     >
       {show && (
         <span className="flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white shadow-lg">
-          <CheckCircle2 size={18} className="shrink-0" />
+          {error ? <AlertCircle size={18} className="shrink-0" /> : <CheckCircle2 size={18} className="shrink-0" />}
           {children}
         </span>
       )}

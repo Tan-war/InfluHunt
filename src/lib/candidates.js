@@ -33,7 +33,7 @@ export function shortText(text = '', max = 100) {
 export const TALENT_PAGE_SIZE = 20
 
 // One page of candidates: { rows, hasMore }. Asks for one extra row to know if there's more.
-export async function searchCandidates({ q, skills, creatorType, jobType, experience }, offset = 0) {
+export async function searchCandidates({ q, skills, creatorType, jobType, experience, sort, savedOnly }, offset = 0) {
   const { data, error } = await supabase.rpc('search_candidates', {
     q: q.trim() || null,
     skill_filter: skills.length ? skills : null,
@@ -42,6 +42,8 @@ export async function searchCandidates({ q, skills, creatorType, jobType, experi
     experience: experience || null,
     page_size: TALENT_PAGE_SIZE + 1,
     page_offset: offset,
+    sort: sort === 'experience' ? 'experience' : 'newest',
+    saved_only: !!savedOnly,
   })
   if (error) throw error
   return { rows: data.slice(0, TALENT_PAGE_SIZE), hasMore: data.length > TALENT_PAGE_SIZE }
@@ -53,4 +55,32 @@ export async function fetchSkillOptions() {
   if (error) throw error
   // A set of plain values; older PostgREST versions wrap each in an object.
   return data.map((item) => (typeof item === 'string' ? item : Object.values(item)[0]))
+}
+
+// ---- Saved creators (each recruiter sees only their own; the database enforces it) ----
+
+export async function fetchSavedCandidateIds() {
+  const { data, error } = await supabase.from('saved_candidates').select('candidate_id')
+  if (error) throw error
+  return data.map((row) => row.candidate_id)
+}
+
+export async function saveCandidate(candidateId) {
+  const { data } = await supabase.auth.getUser()
+  const { error } = await supabase
+    .from('saved_candidates')
+    .upsert({ recruiter_id: data.user.id, candidate_id: candidateId }, { onConflict: 'recruiter_id,candidate_id', ignoreDuplicates: true })
+  if (error) throw error
+}
+
+export async function unsaveCandidate(candidateId) {
+  const { error } = await supabase.from('saved_candidates').delete().eq('candidate_id', candidateId)
+  if (error) throw error
+}
+
+// Their "own channel or page" (signed-in recruiters only), or null.
+export async function fetchCandidateChannel(candidateId) {
+  const { data, error } = await supabase.rpc('get_candidate_channel', { candidate: candidateId })
+  if (error) throw error
+  return data ?? null
 }

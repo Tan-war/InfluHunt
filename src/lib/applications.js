@@ -53,12 +53,18 @@ export async function fetchJobApplicants(jobId) {
   return data
 }
 
-// Applicant counts for my jobs: { [jobId]: count }.
+// Applicant counts for my jobs: { [jobId]: { total, new } }. New = still at status applied.
 export async function fetchApplicantCounts(jobIds) {
   if (jobIds.length === 0) return {}
-  const { data, error } = await supabase.from('applications').select('job_id').in('job_id', jobIds)
+  const { data, error } = await supabase.from('applications').select('job_id, status').in('job_id', jobIds)
   if (error) throw error
-  return data.reduce((counts, row) => ({ ...counts, [row.job_id]: (counts[row.job_id] ?? 0) + 1 }), {})
+  const counts = {}
+  for (const row of data) {
+    const count = (counts[row.job_id] ??= { total: 0, new: 0 })
+    count.total += 1
+    if (row.status === 'applied') count.new += 1
+  }
+  return counts
 }
 
 // One application to one of my jobs (the rules hide everyone else's).
@@ -76,7 +82,7 @@ export async function fetchApplication(applicationId) {
 export async function fetchCandidateApplications(candidateId) {
   const { data, error } = await supabase
     .from('applications')
-    .select('id, job_id, status, created_at, jobs(title)')
+    .select('id, job_id, status, pitch, created_at, jobs(title)')
     .eq('applicant_id', candidateId)
     .order('created_at', { ascending: false })
   if (error) throw error

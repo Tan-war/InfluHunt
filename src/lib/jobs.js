@@ -34,6 +34,12 @@ export function formatJobPay(job) {
   return `${rupees(job.pay_amount)}/${job.pay_type === 'per_annum' ? 'year' : 'month'}`
 }
 
+// Short form for tight spaces: "₹45,000/mo", "₹3,00,000/yr" or "Unpaid".
+export function formatJobPayShort(job) {
+  if (job.pay_type === 'unpaid') return 'Unpaid'
+  return `${rupees(job.pay_amount)}/${job.pay_type === 'per_annum' ? 'yr' : 'mo'}`
+}
+
 // "Remote", "On-site · Mumbai" or "Hybrid · Mumbai".
 export function formatJobLocation(job) {
   if (job.location_type === 'remote') return 'Remote'
@@ -46,11 +52,16 @@ export const isJobOpen = (job) => job.is_open ?? (!job.closed_at && new Date(job
 
 // ---- Reads ----
 
+// Every job_listings column except contact_email: these reads serve applicants' pages, and
+// no contact details are ever shown (or fetched) for them.
+const LISTING_COLUMNS =
+  'id, recruiter_id, title, job_type, experience_required, apply_by, pay_type, pay_amount, location_type, city, about_role, what_you_learn, skills, tools, platforms, image_url, closed_at, created_at, updated_at, is_open, recruiter_name, brand_name, logo_url, niche, primary_link'
+
 // Open jobs, newest first, for Find Opportunities.
 export async function fetchOpenJobs() {
   const { data, error } = await supabase
     .from('job_listings')
-    .select('*')
+    .select(LISTING_COLUMNS)
     .eq('is_open', true)
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -61,13 +72,13 @@ export async function fetchOpenJobs() {
 export async function fetchJob(jobId) {
   // Not a UUID: can't be a job (and would make the database complain).
   if (!/^[0-9a-f-]{36}$/i.test(jobId)) return null
-  const { data, error } = await supabase.from('job_listings').select('*').eq('id', jobId).maybeSingle()
+  const { data, error } = await supabase.from('job_listings').select(LISTING_COLUMNS).eq('id', jobId).maybeSingle()
   if (error) throw error
   return data
 }
 
 export async function fetchJobsByRecruiter(recruiterId, { openOnly = false } = {}) {
-  let request = supabase.from('job_listings').select('*').eq('recruiter_id', recruiterId)
+  let request = supabase.from('job_listings').select(LISTING_COLUMNS).eq('recruiter_id', recruiterId)
   if (openOnly) request = request.eq('is_open', true)
   const { data, error } = await request.order('created_at', { ascending: false })
   if (error) throw error
@@ -87,5 +98,11 @@ export async function updateJob(jobId, fields) {
   if (error) throw error
 }
 
-export const closeJob = (jobId) => updateJob(jobId, { closed_at: new Date().toISOString() })
-export const reopenJob = (jobId) => updateJob(jobId, { closed_at: null })
+// Closes it now; with notifyApplicants, everyone who applied (except Not selected) is told.
+export async function closeJob(jobId, notifyApplicants = false) {
+  const { error } = await supabase.rpc('close_job', { job: jobId, notify_applicants: notifyApplicants })
+  if (error) throw error
+}
+
+// Reopens with a new closing date and time (ISO), in one update.
+export const reopenJob = (jobId, applyBy) => updateJob(jobId, { apply_by: applyBy, closed_at: null })

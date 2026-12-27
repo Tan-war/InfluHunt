@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SendHorizontal, Smile } from 'lucide-react'
+import { Send, Smile } from 'lucide-react'
+import { focusRing } from '../brand/brandStyles.js'
 import { COUNTER_FROM, MAX_MESSAGE_LENGTH, QUICK_EMOJIS } from '../../lib/chat/rules.js'
 import { track } from '../../lib/analytics.js'
 
-const MAX_HEIGHT = 4 * 24 + 20 // 4 lines of 24px text + vertical padding
+const MAX_HEIGHT = 4 * 26 + 34 // 4 lines of 26px text + vertical padding
 
 // Touch screens: Enter adds a new line and the Send button sends.
 // Mouse/keyboard: Enter sends, Shift+Enter adds a new line.
@@ -11,7 +12,8 @@ const isTouch = () => window.matchMedia('(pointer: coarse)').matches
 
 // onSend(text) returns false when the message was ignored (rate limit), so the text stays.
 // autoFocus: put the cursor in the box straight away (a new chat).
-export default function MessageInput({ onSend, placeholder = 'Message', autoFocus = false }) {
+// quickReplies: recruiter-only chips above the box; a tap puts the text in the box (never sends).
+export default function MessageInput({ onSend, placeholder = 'Message', autoFocus = false, quickReplies = [] }) {
   const [value, setValue] = useState('')
   const [trayOpen, setTrayOpen] = useState(false)
   const textRef = useRef(null)
@@ -58,13 +60,43 @@ export default function MessageInput({ onSend, placeholder = 'Message', autoFocu
     })
   }
 
+  function applyQuickReply(text, index) {
+    setValue((current) => (current.trim() ? `${current.replace(/\s+$/, '')} ${text}` : text))
+    track('chat_quick_reply_used', { index })
+    requestAnimationFrame(() => {
+      const el = textRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    })
+  }
+
   return (
-    <div className="relative shrink-0 border-t border-line bg-white px-3 py-2.5 md:px-4">
+    <div className="shrink-0 border-t border-brand-border bg-white">
+      {quickReplies.length > 0 && (
+        <div
+          role="group"
+          aria-label="Quick replies"
+          className="flex gap-3 overflow-x-auto px-4 pt-4 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:px-8 [&::-webkit-scrollbar]:hidden"
+        >
+          {quickReplies.map((text, i) => (
+            <button
+              key={text}
+              type="button"
+              onClick={() => applyQuickReply(text, i)}
+              className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-brand-border bg-white px-5 text-[17px] font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:border-brand-navy ${focusRing}`}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+    <div className="relative px-4 pb-4 pt-4 md:px-8 md:pb-6">
       {trayOpen && (
         <div
           role="group"
           aria-label="Quick emojis"
-          className="absolute bottom-full left-3 mb-2 flex gap-1 rounded-full border border-line bg-white p-1.5 shadow-lg"
+          className="absolute bottom-full left-4 mb-2 flex gap-1 rounded-full border border-brand-border bg-white p-1.5 shadow-lg md:left-8"
         >
           {QUICK_EMOJIS.map((emoji) => (
             <button
@@ -72,7 +104,7 @@ export default function MessageInput({ onSend, placeholder = 'Message', autoFocu
               type="button"
               onClick={() => insertEmoji(emoji)}
               aria-label={`Insert ${emoji}`}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-xl transition-colors duration-200 ease-in-out hover:bg-page"
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-xl transition-colors duration-200 ease-in-out hover:bg-brand-lilac ${focusRing}`}
             >
               {emoji}
             </button>
@@ -80,15 +112,15 @@ export default function MessageInput({ onSend, placeholder = 'Message', autoFocu
         </div>
       )}
 
-      <div className="flex items-end gap-2">
+      <div className="flex items-end gap-2 md:gap-3">
         <button
           type="button"
           onClick={() => setTrayOpen((open) => !open)}
           aria-label="Quick emojis"
           aria-expanded={trayOpen}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-200 ease-in-out hover:bg-page hover:text-ink"
+          className={`mb-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brand-slate transition-colors duration-200 ease-in-out hover:bg-brand-lilac hover:text-brand-navy ${focusRing}`}
         >
-          <Smile size={22} />
+          <Smile size={26} />
         </button>
         <textarea
           ref={textRef}
@@ -103,24 +135,25 @@ export default function MessageInput({ onSend, placeholder = 'Message', autoFocu
           }}
           placeholder={placeholder}
           aria-label="Message"
-          className="min-w-0 flex-1 resize-none rounded-[22px] border border-line bg-white px-4 py-2.5 text-base leading-6 text-ink outline-none transition-colors duration-200 ease-in-out placeholder:text-muted focus:border-accent"
+          className="block min-h-[60px] min-w-0 flex-1 resize-none rounded-[30px] border border-brand-border bg-white px-6 py-[16px] text-[17px] font-medium leading-[26px] text-brand-navy outline-none transition-colors duration-200 ease-in-out placeholder:text-brand-slate focus:border-brand-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
         />
         <button
           type="button"
           onClick={send}
           disabled={!canSend}
           aria-label="Send"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity duration-200 ease-in-out hover:opacity-90 disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+          className={`flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full bg-brand-navy text-white transition-opacity duration-200 ease-in-out hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
         >
-          <SendHorizontal size={20} />
+          <Send size={22} />
         </button>
       </div>
 
       {value.length > COUNTER_FROM && (
-        <p className={`mt-1 text-right text-xs ${trimmed.length > MAX_MESSAGE_LENGTH ? 'text-red-600' : 'text-muted'}`}>
+        <p className={`mt-1.5 text-right text-[13px] font-medium ${trimmed.length > MAX_MESSAGE_LENGTH ? 'text-red-600' : 'text-brand-slate'}`}>
           {value.length}/{MAX_MESSAGE_LENGTH}
         </p>
       )}
+    </div>
     </div>
   )
 }

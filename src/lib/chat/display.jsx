@@ -6,11 +6,13 @@ const daysAgo = (iso) => Math.round((startOfDay(new Date()) - startOfDay(new Dat
 // "10:42 am" (follows the device's 12/24-hour setting).
 export const formatClock = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-// Chat list: "10:42 am" today, "Yesterday", then "12 Oct" (adds the year if not this year).
+// Chat list and notifications: "10:42 am" today, "Yesterday", the weekday ("Mon") for 2 to 6
+// days ago, then "12 Oct" (adds the year if not this year).
 export function formatListTime(iso) {
   const days = daysAgo(iso)
   if (days <= 0) return formatClock(iso)
   if (days === 1) return 'Yesterday'
+  if (days < 7) return new Date(iso).toLocaleDateString('en-IN', { weekday: 'short' })
   const date = new Date(iso)
   const sameYear = date.getFullYear() === new Date().getFullYear()
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
@@ -24,6 +26,7 @@ export function formatDayLabel(iso) {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+export { daysAgo }
 export const sameDay = (a, b) => startOfDay(new Date(a)).getTime() === startOfDay(new Date(b)).getTime()
 
 const LINK = /(https?:\/\/[^\s<>"]+)/g

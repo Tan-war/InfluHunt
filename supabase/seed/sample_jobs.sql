@@ -12,7 +12,7 @@ with recruiter as (
   select u.id, u.email
   from auth.users u
   join public.recruiter_profiles rp on rp.id = u.id
-  where u.email = 'YOUR_RECRUITER_EMAIL@gmail.com'
+  where u.email = 'warvadekartanvi@gmail.com'
 ),
 sample (title, job_type, experience_required, apply_by, pay_type, pay_amount, location_type, city,
         about_role, what_you_learn, skills, tools, platforms) as (

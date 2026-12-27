@@ -1,80 +1,138 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { ExternalLink, MessageCircle } from 'lucide-react'
-import ApplicationTracker from '../../components/ApplicationTracker.jsx'
-import Avatar from '../../components/Avatar.jsx'
+import { ExternalLink, Lightbulb, Lock, MapPin, MessageCircle } from 'lucide-react'
 import BackLink from '../../components/BackLink.jsx'
-import Modal from '../../components/Modal.jsx'
 import Spinner from '../../components/Spinner.jsx'
-import { btnPrimary, btnSecondary, btnText } from '../../components/ui.js'
+import Toast, { useToast } from '../../components/Toast.jsx'
+import BrandAvatar from '../../components/brand/BrandAvatar.jsx'
 import {
-  STATUS_LABELS,
-  fetchApplication,
-  fetchCandidate,
-  fetchCandidateApplications,
-  setApplicationStatus,
-} from '../../lib/applications.js'
-import { STATUS_CHIP, firstName, formatCreatorType } from '../../lib/candidates.js'
-import { experienceLabel, fetchJob, jobTypeLabel } from '../../lib/jobs.js'
+  backLinkClass,
+  btnNavy,
+  card,
+  chip,
+  emptyCard,
+  pageRoot,
+  statusChip,
+  textButton,
+} from '../../components/brand/brandStyles.js'
+import { fetchCandidate, fetchCandidateApplications, setApplicationStatus } from '../../lib/applications.js'
+import { fetchCandidateChannel, firstName, formatCreatorType, linkLabel } from '../../lib/candidates.js'
+import { experienceLabel, jobTypeLabel } from '../../lib/jobs.js'
 import { formatDate } from '../../lib/format.js'
 import { messagePath } from '../../lib/chat/chatService.js'
 import { track } from '../../lib/analytics.js'
 
 const linkOut = { target: '_blank', rel: 'noopener noreferrer nofollow' }
+const column = 'mx-auto w-full max-w-[1024px] px-6 pb-20 pt-10'
+const cardPad = `${card} p-6 sm:px-9 sm:py-8`
+const cardTitle = 'text-[22px] font-extrabold leading-tight tracking-[-0.01em]'
+const asideTitle = 'text-[19px] font-extrabold leading-tight'
+const groupLabel = 'text-[13px] font-bold text-brand-slate'
+const smallChip = `${chip} h-[30px] whitespace-nowrap bg-brand-bg text-sm font-bold text-brand-navy`
 
-function Section({ title, children }) {
-  return (
-    <section className="border-t border-line pt-5">
-      <h2 className="text-sm font-medium text-muted">{title}</h2>
-      <div className="mt-2">{children}</div>
-    </section>
+// Applicants for <job> / Messages / Notifications / Find talent: one link, from where the
+// recruiter came from.
+function Back({ source, applicationRow }) {
+  if (applicationRow) {
+    return (
+      <BackLink
+        to={`/recruiter/jobs/${applicationRow.job_id}/applicants`}
+        label={`Applicants for ${applicationRow.jobs?.title ?? 'your job'}`}
+        className={`${backLinkClass} max-w-full`}
+        chevron
+      />
+    )
+  }
+  if (source === 'chat') return <BackLink fallback="/chat" label="Messages" className={backLinkClass} chevron />
+  if (source === 'notification') return <BackLink to="/notifications" label="Notifications" className={backLinkClass} chevron />
+  // Back in history only when we came from Find talent, so its filters come back.
+  return source === 'talent' ? (
+    <BackLink fallback="/recruiter/talent" label="Find talent" className={backLinkClass} chevron />
+  ) : (
+    <BackLink to="/recruiter/talent" label="Find talent" className={backLinkClass} chevron />
   )
 }
 
-const Chips = ({ items }) => (
-  <ul className="flex flex-wrap gap-2">
-    {items.map((item) => (
-      <li key={item} className="rounded-full bg-page px-3 py-1 text-sm">
-        {item}
-      </li>
-    ))}
-  </ul>
-)
+function ChannelValue({ channel }) {
+  if (!channel) return <p className="text-base font-medium text-brand-slate">Not added yet.</p>
+  if (/^https?:\/\//i.test(channel)) {
+    return (
+      <a
+        href={channel}
+        {...linkOut}
+        className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded text-base font-semibold text-brand-navy hover:underline"
+      >
+        <span className="min-w-0 truncate">{linkLabel(channel)}</span>
+        <ExternalLink size={14} className="shrink-0" aria-hidden="true" />
+      </a>
+    )
+  }
+  return <p className="break-words text-base font-semibold text-brand-navy">{channel}</p>
+}
+
+function ApplicationRow({ app, highlighted, rowRef, onChange }) {
+  const chipInfo = statusChip(app.status)
+  const decided = app.status === 'shortlisted' || app.status === 'not_selected'
+  return (
+    <li
+      ref={rowRef}
+      className={`flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 ${
+        highlighted ? '-mx-3 rounded-xl bg-brand-lilac/50 px-3' : ''
+      }`}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-lg font-extrabold leading-snug">{app.jobs?.title ?? 'Your job'}</p>
+        <p className="mt-0.5 text-[15px] font-medium leading-normal text-brand-slate">Applied {formatDate(app.created_at)}</p>
+        {app.pitch && <p className="mt-1.5 text-[15px] italic leading-normal text-brand-slate">“{app.pitch}”</p>}
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-6">
+        <span className={chipInfo.className}>{chipInfo.label}</span>
+        {decided ? (
+          <button type="button" onClick={() => onChange(app, 'viewed')} className={`${textButton} text-base`}>
+            Undo
+          </button>
+        ) : (
+          <>
+            <button type="button" onClick={() => onChange(app, 'not_selected')} className={`${textButton} text-base`}>
+              Not a fit
+            </button>
+            <button type="button" onClick={() => onChange(app, 'shortlisted')} className={`${btnNavy} h-11`}>
+              Shortlist
+            </button>
+          </>
+        )}
+      </div>
+    </li>
+  )
+}
 
 // /recruiter/candidates/:userId[?application=<id>]: an applicant's public profile (never email
-// or phone), plus any applications they made to my jobs. With ?application, also that
-// application's tracker and the Shortlist / Not selected actions; opening it moves Applied to Viewed.
+// or phone), plus every application they made to my jobs with Shortlist / Not a fit / Undo.
+// Opening it moves all their New applications to Viewed.
 export default function CandidateProfile() {
   const { userId } = useParams()
   const [params] = useSearchParams()
   const location = useLocation()
+  const source = location.state?.source
   const applicationId = params.get('application')
   const [candidate, setCandidate] = useState(undefined) // undefined: loading; null: unavailable
-  const [application, setApplication] = useState(null)
-  const [job, setJob] = useState(null)
-  const [myJobApplications, setMyJobApplications] = useState([])
-  const [saving, setSaving] = useState(false)
-  const [confirmNotSelected, setConfirmNotSelected] = useState(false)
-  const [error, setError] = useState('')
+  const [applications, setApplications] = useState([])
+  const [channel, setChannel] = useState(null)
+  const [toastVisible, showToast] = useToast()
 
   useEffect(() => {
     let active = true
+    setCandidate(undefined)
     async function load() {
       try {
         const person = await fetchCandidate(userId)
-        const applied = person ? await fetchCandidateApplications(userId) : []
-        let app = null
-        let appJob = null
-        if (person && applicationId) {
-          app = await fetchApplication(applicationId)
-          if (app && app.applicant_id !== userId) app = null
-          if (app) appJob = await fetchJob(app.job_id)
-        }
+        const [applied, own] = person
+          ? await Promise.all([fetchCandidateApplications(userId), fetchCandidateChannel(userId).catch(() => null)])
+          : [[], null]
         if (!active) return
+        setApplications(applied)
+        setChannel(own)
         setCandidate(person)
-        setApplication(app)
-        setJob(appJob)
-        setMyJobApplications(applied)
       } catch {
         if (active) setCandidate(null)
       }
@@ -83,221 +141,292 @@ export default function CandidateProfile() {
     return () => {
       active = false
     }
-  }, [userId, applicationId])
+  }, [userId])
 
-  // First time a recruiter opens a new application, it becomes Viewed.
+  // The recruiter can see every application here, so all New ones become Viewed (silently).
   const markedRef = useRef(null)
   useEffect(() => {
-    if (!application || application.status !== 'applied' || markedRef.current === application.id) return
-    markedRef.current = application.id
-    setApplicationStatus(application.id, 'viewed')
-      .then(() => {
-        setApplication((a) => ({ ...a, status: 'viewed' }))
-        setMyJobApplications((list) => list.map((a) => (a.id === application.id ? { ...a, status: 'viewed' } : a)))
-        track('application_status_changed', { from: 'applied', to: 'viewed' })
-      })
-      .catch(() => {})
-  }, [application])
+    if (!candidate || markedRef.current === userId) return
+    markedRef.current = userId
+    const fresh = applications.filter((a) => a.status === 'applied')
+    if (fresh.length === 0) return
+    setApplications((list) => list.map((a) => (a.status === 'applied' ? { ...a, status: 'viewed' } : a)))
+    fresh.forEach((a) => {
+      setApplicationStatus(a.id, 'viewed')
+        .then(() => track('application_status_changed', { from: 'applied', to: 'viewed' }))
+        .catch(() => {})
+    })
+  }, [candidate, applications, userId])
 
   const trackedRef = useRef(false)
   useEffect(() => {
     if (!candidate || trackedRef.current) return
     trackedRef.current = true
-    track('candidate_profile_viewed', { source: location.state?.source ?? (applicationId ? 'applicants' : 'talent') })
-  }, [candidate, applicationId, location.state])
+    track('candidate_profile_viewed', { source: source ?? (applicationId ? 'applicants' : 'talent') })
+  }, [candidate, applicationId, source])
 
-  async function changeStatus(to) {
-    const from = application.status
-    setSaving(true)
-    setError('')
+  // Scroll the ?application row into view once the page has loaded.
+  const highlightRef = useRef(null)
+  useEffect(() => {
+    if (candidate && highlightRef.current) highlightRef.current.scrollIntoView({ block: 'center' })
+  }, [candidate])
+
+  // Saves at once; puts it back with a short toast if it fails.
+  async function changeStatus(app, to) {
+    const from = app.status
+    setApplications((list) => list.map((a) => (a.id === app.id ? { ...a, status: to } : a)))
     try {
-      await setApplicationStatus(application.id, to)
-      setApplication((a) => ({ ...a, status: to }))
-      setMyJobApplications((list) => list.map((a) => (a.id === application.id ? { ...a, status: to } : a)))
-      track('application_status_changed', { from, to })
+      await setApplicationStatus(app.id, to)
+      if (to === 'viewed') track('application_status_undone', { from })
+      else track('application_status_changed', { from, to })
     } catch {
-      setError("That didn't work. Please try again.")
-    } finally {
-      setSaving(false)
-      setConfirmNotSelected(false)
+      setApplications((list) => list.map((a) => (a.id === app.id ? { ...a, status: from } : a)))
+      showToast()
     }
   }
 
-  const back = applicationId && application ? (
-    <BackLink to={`/recruiter/jobs/${application.job_id}/applicants`} label="Applicants" />
-  ) : (
-    <BackLink />
-  )
+  const applicationRow = applicationId ? applications.find((a) => a.id === applicationId) : null
+  const back = <Back source={source} applicationRow={applicationRow} />
 
-  if (candidate === undefined) return <Spinner label="Loading profile" />
+  if (candidate === undefined) {
+    return (
+      <div className={pageRoot}>
+        <div className="pt-20">
+          <Spinner label="Loading profile" />
+        </div>
+      </div>
+    )
+  }
   if (!candidate) {
     return (
-      <div>
-        {back}
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight">This profile isn't available</h1>
+      <div className={pageRoot}>
+        <div className={column}>
+          {back}
+          <div className={`${emptyCard} mt-6`}>
+            <h1 className="text-[22px] font-extrabold leading-tight">This profile isn't available</h1>
+          </div>
+        </div>
       </div>
     )
   }
 
-  const name = firstName(candidate.full_name)
-  const status = application?.status
-  const otherApplications = myJobApplications.filter((a) => a.id !== application?.id)
-  // Opens the chat with them (or a new one, with this application's job as context).
-  const chatPath = messagePath(userId, application?.job_id)
-  const messageButton = (
-    <Link to={chatPath} className={`${btnSecondary} gap-1.5 px-4 py-2 text-sm`}>
-      <MessageCircle size={16} />
-      Message {name}
-    </Link>
-  )
+  const name = candidate.full_name ?? ''
+  const creatorType = formatCreatorType(candidate.roles, candidate.role_other)
+  const placeLine = [candidate.city, candidate.experience_level && experienceLabel(candidate.experience_level)]
+    .filter(Boolean)
+    .join(' · ')
+  const jobTypes = candidate.job_types ?? []
+  const platforms = candidate.platforms ?? []
+  const skills = candidate.skills ?? []
+  const workLinks = candidate.work_links ?? []
+  const lookingForEmpty = !candidate.experience_level && jobTypes.length === 0 && platforms.length === 0
 
-  return (
-    <div>
-      {back}
-
-      <div className="mt-6 rounded-card bg-white p-6">
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar url={candidate.avatar_url} name={candidate.full_name ?? ''} className="h-20 w-20 border border-line" />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{candidate.full_name}</h1>
-              {candidate.is_just_starting && (
-                <span className="rounded-full bg-page px-2.5 py-0.5 text-xs font-medium">New creator</span>
-              )}
-            </div>
-            <p className="text-muted">{formatCreatorType(candidate.roles, candidate.role_other)}</p>
-            {candidate.experience_level && <p className="text-sm">Experience: {experienceLabel(candidate.experience_level)}</p>}
-          </div>
-          {/* Once shortlisted, the application card below shows the Message button instead. */}
-          {status !== 'shortlisted' && messageButton}
-        </div>
-
-        <div className="mt-6 space-y-5">
-          {candidate.bio && (
-            <Section title="About">
-              <p className="whitespace-pre-line leading-relaxed">{candidate.bio}</p>
-            </Section>
-          )}
-          {candidate.is_just_starting ? (
-            candidate.starting_note && (
-              <Section title="What they'd like to try first">
-                <p className="whitespace-pre-line leading-relaxed">{candidate.starting_note}</p>
-              </Section>
-            )
-          ) : (
-            candidate.work_links.length > 0 && (
-              <Section title="Work">
-                <ul className="space-y-1.5">
-                  {candidate.work_links.map((url) => (
-                    <li key={url}>
-                      <a href={url} {...linkOut} className="inline-flex items-center gap-1.5 break-all text-accent hover:opacity-80">
-                        {url}
-                        <ExternalLink size={14} className="shrink-0" />
-                      </a>
+  const aside = (
+    <div className="flex flex-col gap-6">
+      <section className={cardPad}>
+        <h2 className={asideTitle}>What they're looking for</h2>
+        {lookingForEmpty ? (
+          <p className="mt-4 text-base font-medium text-brand-slate">Not added yet.</p>
+        ) : (
+          <div className="mt-4 flex flex-col gap-4">
+            {candidate.experience_level && (
+              <div>
+                <p className={groupLabel}>Experience</p>
+                <p className="mt-1 text-[17px] font-bold">{experienceLabel(candidate.experience_level)}</p>
+              </div>
+            )}
+            {jobTypes.length > 0 && (
+              <div>
+                <p className={groupLabel}>Job types they're open to</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {jobTypes.map((t) => (
+                    <li key={t} className={smallChip}>
+                      {jobTypeLabel(t)}
                     </li>
                   ))}
                 </ul>
-              </Section>
-            )
-          )}
-          {candidate.skills.length > 0 && (
-            <Section title="Skills">
-              <Chips items={candidate.skills} />
-            </Section>
-          )}
-          {candidate.platforms.length > 0 && (
-            <Section title="Platforms they've worked on">
-              <Chips items={candidate.platforms} />
-            </Section>
-          )}
-          {candidate.job_types.length > 0 && (
-            <Section title="Open to">
-              <Chips items={candidate.job_types.map(jobTypeLabel)} />
-            </Section>
+              </div>
+            )}
+            {platforms.length > 0 && (
+              <div>
+                <p className={groupLabel}>Platforms they've worked on</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {platforms.map((p) => (
+                    <li key={p} className={smallChip}>
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className={cardPad}>
+        <h2 className={asideTitle}>Their own channel or page</h2>
+        <div className="mt-3 min-w-0">
+          <ChannelValue channel={channel} />
+        </div>
+      </section>
+
+      <div className="flex gap-3 rounded-[20px] bg-brand-border/60 px-6 py-5">
+        <Lock size={18} className="mt-0.5 shrink-0 text-brand-slate" aria-hidden="true" />
+        <p className="min-w-0 text-[15px] font-medium leading-normal text-brand-slate">
+          Email and phone number stay private. Use Message to get in touch.
+        </p>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className={pageRoot}>
+      <div className={column}>
+        <div className="min-w-0">{back}</div>
+
+        {/* Header card */}
+        <section className={`${card} relative mt-6 overflow-hidden p-6 sm:px-9 sm:py-8`}>
+          <div className="absolute inset-x-0 top-0 h-1 bg-brand-orange" aria-hidden="true" />
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
+            <div className="flex min-w-0 flex-1 items-center gap-5 sm:gap-7">
+              <BrandAvatar
+                url={candidate.avatar_url}
+                name={name}
+                id={userId}
+                size={112}
+                className="hidden sm:flex"
+                colour="bg-brand-lilac"
+              />
+              <BrandAvatar
+                url={candidate.avatar_url}
+                name={name}
+                id={userId}
+                size={72}
+                className="sm:hidden"
+                colour="bg-brand-lilac"
+              />
+              <div className="min-w-0 flex-1">
+                <h1 className="break-words text-[30px] font-extrabold leading-[1.15] tracking-[-0.025em] sm:text-[40px] sm:leading-[1.1]">
+                  {name}
+                  {candidate.is_just_starting && (
+                    <span
+                      className={`${chip} ml-3 whitespace-nowrap bg-brand-peach/40 align-middle font-bold tracking-normal text-brand-rust`}
+                    >
+                      New creator
+                    </span>
+                  )}
+                </h1>
+                {creatorType && (
+                  <p className="mt-2 text-[17px] font-semibold leading-snug text-brand-slate">{creatorType}</p>
+                )}
+                {placeLine && (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-base font-medium leading-snug text-brand-slate">
+                    <MapPin size={16} className="shrink-0" aria-hidden="true" />
+                    <span className="min-w-0">{placeLine}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+            <Link
+              to={messagePath(userId, applicationRow?.job_id)}
+              className={`${btnNavy} w-full gap-2 sm:w-auto sm:shrink-0`}
+            >
+              <MessageCircle size={18} aria-hidden="true" />
+              Message {firstName(name)}
+            </Link>
+          </div>
+        </section>
+
+        {/* Main column, then the aside on the right (below Skills on smaller screens). */}
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
+            {candidate.bio && (
+              <section className={cardPad}>
+                <h2 className={cardTitle}>Short bio</h2>
+                <p className="mt-4 whitespace-pre-line break-words text-[17px] font-medium leading-[1.6]">{candidate.bio}</p>
+              </section>
+            )}
+
+            {candidate.is_just_starting ? (
+              <section className="rounded-[20px] bg-brand-lilac p-6 sm:px-9 sm:py-8">
+                <h2 className={`${cardTitle} flex items-start gap-2.5`}>
+                  <Lightbulb size={22} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0">What they'd like to try first</span>
+                </h2>
+                <p className="mt-2 text-sm font-bold leading-normal text-brand-slate">Just starting out, so no past work yet.</p>
+                {candidate.starting_note && (
+                  <p className="mt-4 whitespace-pre-line break-words text-[19px] font-semibold leading-normal">
+                    “{candidate.starting_note}”
+                  </p>
+                )}
+              </section>
+            ) : (
+              workLinks.length > 0 && (
+                <section className={cardPad}>
+                  <h2 className={cardTitle}>Their work</h2>
+                  <ul className="mt-4 space-y-2">
+                    {workLinks.map((url) => (
+                      <li key={url} className="min-w-0">
+                        <a
+                          href={url}
+                          {...linkOut}
+                          className="inline-flex max-w-full items-center gap-1.5 rounded text-base font-semibold hover:underline"
+                        >
+                          <span className="min-w-0 truncate">{linkLabel(url)}</span>
+                          <ExternalLink size={14} className="shrink-0" aria-hidden="true" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )
+            )}
+
+            {skills.length > 0 && (
+              <section className={cardPad}>
+                <h2 className={cardTitle}>Skills</h2>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {skills.map((s) => (
+                    <li key={s} className={`${chip} h-[38px] whitespace-nowrap bg-brand-lilac px-4 text-[15px] font-bold text-brand-navy`}>
+                      {s}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">{aside}</aside>
+
+          {applications.length > 0 && (
+            <section className={`${cardPad} min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start`}>
+              <div className="flex items-baseline justify-between gap-4 border-b border-brand-border pb-4">
+                <h2 className={`${cardTitle} min-w-0`}>Applied to your jobs</h2>
+                <p className="shrink-0 whitespace-nowrap text-[15px] font-medium text-brand-slate">
+                  {applications.length} {applications.length === 1 ? 'application' : 'applications'}
+                </p>
+              </div>
+              <ul className="divide-y divide-brand-border">
+                {applications.map((app) => (
+                  <ApplicationRow
+                    key={app.id}
+                    app={app}
+                    highlighted={app.id === applicationId}
+                    rowRef={app.id === applicationId ? highlightRef : undefined}
+                    onChange={changeStatus}
+                  />
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       </div>
 
-      {application && (
-        <div className="mt-6 rounded-card bg-white p-6">
-          <h2 className="text-lg font-semibold tracking-tight">
-            Application for{' '}
-            {job ? (
-              <Link to={`/jobs/${job.id}`} className="text-accent hover:opacity-80">
-                {job.title}
-              </Link>
-            ) : (
-              'your job'
-            )}
-          </h2>
-          <p className="mt-1 text-sm text-muted">Applied {formatDate(application.created_at)}</p>
-          {application.pitch && <p className="mt-3">“{application.pitch}”</p>}
-
-          <div className="mt-6">
-            <ApplicationTracker status={status} audience="recruiter" />
-          </div>
-
-          {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
-
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {status !== 'not_selected' && (
-              <button type="button" onClick={() => setConfirmNotSelected(true)} disabled={saving} className={btnText}>
-                Not selected
-              </button>
-            )}
-            {status === 'shortlisted' ? (
-              <Link to={chatPath} className={btnPrimary}>
-                Message {name}
-              </Link>
-            ) : (
-              <button type="button" onClick={() => changeStatus('shortlisted')} disabled={saving} className={btnPrimary}>
-                {saving ? 'Saving…' : 'Shortlist'}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {otherApplications.length > 0 && (
-        <div className="mt-6 rounded-card bg-white p-6">
-          <h2 className="text-lg font-semibold tracking-tight">
-            {application ? 'Also applied to your jobs' : 'Applied to your jobs'}
-          </h2>
-          <ul className="mt-3 divide-y divide-line">
-            {otherApplications.map((a) => (
-              <li key={a.id}>
-                <Link
-                  to={`/recruiter/candidates/${userId}?application=${a.id}`}
-                  state={{ source: 'applicants' }}
-                  className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors duration-200 ease-in-out hover:bg-page"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{a.jobs?.title ?? 'Your job'}</span>
-                    <span className="block text-xs text-muted">Applied {formatDate(a.created_at)}</span>
-                  </span>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_CHIP[a.status]}`}>
-                    {STATUS_LABELS[a.status]}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {confirmNotSelected && (
-        <Modal title={`Mark ${name} as not selected?`} onClose={() => setConfirmNotSelected(false)}>
-          <p className="text-muted">They'll see a kind note in their tracker. You can shortlist them later if you change your mind.</p>
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={() => setConfirmNotSelected(false)} className={btnText}>
-              Cancel
-            </button>
-            <button type="button" onClick={() => changeStatus('not_selected')} disabled={saving} className={btnPrimary}>
-              {saving ? 'Saving…' : 'Not selected'}
-            </button>
-          </div>
-        </Modal>
-      )}
+      <div className="font-sans text-ink">
+        <Toast show={toastVisible} error>
+          That didn't save. Please try again.
+        </Toast>
+      </div>
     </div>
   )
 }

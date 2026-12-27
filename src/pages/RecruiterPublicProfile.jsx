@@ -1,21 +1,88 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ExternalLink } from 'lucide-react'
-import Avatar from '../components/Avatar.jsx'
+import { ArrowRight, Briefcase, ExternalLink, MapPin } from 'lucide-react'
 import BackLink from '../components/BackLink.jsx'
 import Spinner from '../components/Spinner.jsx'
-import { btnSecondary } from '../components/ui.js'
-import { fetchRecruiterProfile } from '../lib/recruiterProfiles.js'
-import { fetchJobsByRecruiter, formatJobPay, jobTypeLabel } from '../lib/jobs.js'
+import { platformIcon } from '../components/ProfileForm.jsx'
+import { backLinkClass, card, emptyCard, emptyIcon, focusRing, outlinePill, pageRoot } from '../components/brand/brandStyles.js'
+import { fetchPublicRecruiterProfile } from '../lib/recruiterProfiles.js'
+import { JOB_TYPES, fetchJobsByRecruiter, formatJobLocation, formatJobPay, formatJobPayShort, jobTypeLabel } from '../lib/jobs.js'
+import { formatDaysAgo } from '../lib/format.js'
+
+// Brand look; pageRoot, card, backLinkClass, outlinePill and the empty card are shared (brandStyles.js).
+const column = 'mx-auto w-full max-w-[864px] px-6'
+const headerChip =
+  'inline-flex h-[30px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-brand-navy'
+const filterPill = (active) =>
+  `inline-flex h-9 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors duration-200 ease-in-out ${focusRing} ${
+    active ? 'border-brand-navy bg-brand-navy text-white' : 'border-brand-border bg-white text-brand-navy hover:border-brand-navy'
+  }`
+
+const TYPE_FILTERS = ['All', ...JOB_TYPES.map((t) => t.label)]
+const compactNumber = new Intl.NumberFormat('en', { notation: 'compact' })
+
+function BrowseAllGigs({ className = '' }) {
+  return (
+    <Link to="/find" className={`${outlinePill} ${className}`}>
+      Browse all gigs
+    </Link>
+  )
+}
+
+function Stat({ label, value }) {
+  return (
+    <div>
+      <p className="text-sm font-medium text-brand-slate">{label}</p>
+      <p className="mt-1 text-[22px] font-extrabold text-brand-navy">{value}</p>
+    </div>
+  )
+}
+
+function GigCard({ job }) {
+  const type = jobTypeLabel(job.job_type)
+  const payShort = <span className="whitespace-nowrap text-xl font-extrabold text-brand-navy">{formatJobPayShort(job)}</span>
+  return (
+    <Link
+      to={`/jobs/${job.id}`}
+      aria-label={`${job.title}, ${type}, ${formatJobPay(job)}`}
+      className={`group flex items-center gap-4 rounded-[20px] border border-brand-border bg-white p-5 transition duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(23,20,46,0.08)] sm:px-[26px] sm:py-5 ${focusRing}`}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-xl font-extrabold leading-tight tracking-[-0.01em] text-brand-navy">{job.title}</p>
+        <p className="mt-1 text-[15px] font-medium text-brand-slate">
+          {type} · {formatJobPay(job)}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="inline-flex h-[26px] items-center whitespace-nowrap rounded-full bg-brand-lilac px-2.5 text-[13px] font-bold text-brand-navy">
+            {formatJobLocation(job)}
+          </span>
+          <span className="text-[13px] font-medium text-brand-slate">Posted {formatDaysAgo(job.created_at)}</span>
+        </div>
+        {/* Phones: the short pay sits under the chips. */}
+        <div className="mt-2.5 sm:hidden">{payShort}</div>
+      </div>
+      <div className="hidden sm:block">{payShort}</div>
+      <span
+        aria-hidden="true"
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brand-border text-brand-navy transition-colors duration-200 ease-in-out group-hover:border-brand-navy"
+      >
+        <ArrowRight size={18} />
+      </span>
+    </Link>
+  )
+}
 
 // /recruiters/:id: who's hiring, and their open gigs. Public, like the jobs themselves.
+// Never shows the recruiter's email or phone: "Visit channel" is the only contact.
 export default function RecruiterPublicProfile() {
   const { id } = useParams()
   const [data, setData] = useState(undefined) // undefined: loading; null: not found
+  const [typeFilter, setTypeFilter] = useState('All')
 
   useEffect(() => {
     let active = true
-    Promise.all([fetchRecruiterProfile(id), fetchJobsByRecruiter(id, { openOnly: true })])
+    setTypeFilter('All')
+    Promise.all([fetchPublicRecruiterProfile(id), fetchJobsByRecruiter(id, { openOnly: true })])
       .then(([recruiter, jobs]) => active && setData(recruiter?.profile_completed ? { recruiter, jobs } : null))
       .catch(() => active && setData(null))
     return () => {
@@ -23,62 +90,169 @@ export default function RecruiterPublicProfile() {
     }
   }, [id])
 
-  if (data === undefined) return <Spinner />
+  if (data === undefined) {
+    return (
+      <div className={`${pageRoot} pt-20`}>
+        <Spinner />
+      </div>
+    )
+  }
+
   if (!data) {
     return (
-      <div>
-        <BackLink />
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight">This profile isn't available</h1>
+      <div className={pageRoot}>
+        <div className={`${column} pb-20 pt-10`}>
+          <BackLink className={backLinkClass} />
+          <h1 className="mt-6 text-[28px] font-extrabold tracking-[-0.02em] text-brand-navy">This profile isn't available</h1>
+          <BrowseAllGigs className="mt-5" />
+        </div>
       </div>
     )
   }
 
   const { recruiter, jobs } = data
-  return (
-    <div>
-      <BackLink />
-      <div className="mt-6 rounded-card bg-white p-6">
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar url={recruiter.logo_url} name={recruiter.brand_name} className="h-20 w-20 border border-line" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{recruiter.brand_name}</h1>
-            <p className="text-muted">by {recruiter.display_name}</p>
-            {recruiter.niche && <p className="mt-1 text-sm">{recruiter.niche}</p>}
-          </div>
-          <a
-            href={recruiter.primary_link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${btnSecondary} gap-1.5 px-4 py-2 text-sm`}
-          >
-            Visit channel
-            <ExternalLink size={14} />
-          </a>
-        </div>
-        {recruiter.platforms.length > 0 && <p className="mt-4 text-sm text-muted">On {recruiter.platforms.join(', ')}</p>}
-        {recruiter.bio && <p className="mt-4 whitespace-pre-line leading-relaxed">{recruiter.bio}</p>}
-      </div>
+  const platforms = recruiter.platforms ?? []
+  const shown = typeFilter === 'All' ? jobs : jobs.filter((job) => jobTypeLabel(job.job_type) === typeFilter)
+  const audienceLabel = platforms[0] === 'YouTube' ? 'Subscribers' : 'Followers'
 
-      <h2 className="mt-8 text-lg font-semibold tracking-tight">Open gigs</h2>
-      {jobs.length === 0 ? (
-        <p className="mt-3 text-muted">No open gigs right now. Check back soon.</p>
-      ) : (
-        <ul className="mt-3 space-y-3">
-          {jobs.map((job) => (
-            <li key={job.id}>
-              <Link
-                to={`/jobs/${job.id}`}
-                className="block rounded-card bg-white px-5 py-4 transition-shadow duration-200 ease-in-out hover:shadow-lg"
-              >
-                <span className="block font-medium">{job.title}</span>
-                <span className="block text-sm text-muted">
-                  {jobTypeLabel(job.job_type)} · {formatJobPay(job)}
+  return (
+    <div className={pageRoot}>
+      <div className={`${column} pb-20 pt-10`}>
+        <BackLink className={backLinkClass} />
+
+        <section className={`${card} mt-7 p-5 sm:p-8`}>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+            <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-5">
+              {recruiter.logo_url ? (
+                <img
+                  src={recruiter.logo_url}
+                  alt=""
+                  className="h-16 w-16 shrink-0 rounded-full object-cover sm:h-[88px] sm:w-[88px]"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-peach text-[28px] font-extrabold text-brand-navy sm:h-[88px] sm:w-[88px] sm:text-4xl"
+                >
+                  {recruiter.brand_name.charAt(0).toUpperCase()}
                 </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+              )}
+              <div className="min-w-0">
+                <h1 className="break-words text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy sm:text-4xl">
+                  {recruiter.brand_name}
+                </h1>
+                <p className="mt-1.5 text-base font-medium text-brand-slate">by {recruiter.display_name}</p>
+                {(recruiter.niche || platforms.length > 0 || recruiter.city) && (
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {recruiter.niche && <li className={`${headerChip} bg-brand-lilac`}>{recruiter.niche}</li>}
+                    {platforms.map((platform) => {
+                      const Icon = platformIcon(platform)
+                      return (
+                        <li key={platform} className={`${headerChip} bg-brand-border`}>
+                          {Icon && <Icon size={14} aria-hidden="true" />}
+                          {platform}
+                        </li>
+                      )
+                    })}
+                    {recruiter.city && (
+                      <li className={`${headerChip} bg-brand-border`}>
+                        <MapPin size={14} aria-hidden="true" />
+                        {recruiter.city}
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </div>
+            </div>
+            <a
+              href={recruiter.primary_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${outlinePill} w-full sm:w-auto`}
+            >
+              Visit channel
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          </div>
+
+          <div className="mt-7 grid grid-cols-2 gap-6 border-t border-brand-border pt-7">
+            {recruiter.audience_size > 0 && (
+              <Stat label={audienceLabel} value={compactNumber.format(recruiter.audience_size)} />
+            )}
+            <Stat label="Open gigs" value={jobs.length} />
+          </div>
+        </section>
+
+        {recruiter.bio && (
+          <section className={`${card} mt-6 p-5 sm:p-8`} aria-labelledby="about-heading">
+            <h2 id="about-heading" className="text-[22px] font-extrabold tracking-[-0.015em] text-brand-navy">
+              About
+            </h2>
+            <p className="mt-3 whitespace-pre-line text-[17px] font-medium leading-[29px] text-brand-navy">{recruiter.bio}</p>
+          </section>
+        )}
+
+        <section className="mt-10" aria-labelledby="gigs-heading">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-2.5">
+              <h2 id="gigs-heading" className="text-[28px] font-extrabold tracking-[-0.02em] text-brand-navy">
+                Open gigs
+              </h2>
+              <span className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-brand-peach px-2 text-sm font-extrabold text-brand-navy">
+                {jobs.length}
+              </span>
+            </div>
+            {jobs.length >= 2 && (
+              <div role="group" aria-label="Filter gigs by job type" className="flex flex-wrap gap-2">
+                {TYPE_FILTERS.map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    aria-pressed={typeFilter === type}
+                    onClick={() => setTypeFilter(type)}
+                    className={filterPill(typeFilter === type)}
+                  >
+                    {type}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {jobs.length === 0 ? (
+            <div className={`${emptyCard} mt-5`}>
+              <span className={emptyIcon}>
+                <Briefcase size={26} aria-hidden="true" />
+              </span>
+              <p className="mt-4 text-[22px] font-extrabold text-brand-navy">No open gigs right now</p>
+              <p className="mx-auto mt-2 max-w-[460px] text-base font-medium leading-[26px] text-brand-slate">
+                {recruiter.brand_name} isn't hiring at the moment. Check back soon, or explore other creators who are
+                hiring.
+              </p>
+              <BrowseAllGigs className="mt-5" />
+            </div>
+          ) : shown.length === 0 ? (
+            <p className="mt-5 text-base font-medium text-brand-slate">
+              No {typeFilter.toLowerCase()} gigs right now.{' '}
+              <button
+                type="button"
+                onClick={() => setTypeFilter('All')}
+                className={`whitespace-nowrap rounded font-bold text-brand-rust hover:underline ${focusRing}`}
+              >
+                Show all
+              </button>
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {shown.map((job) => (
+                <li key={job.id}>
+                  <GigCard job={job} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   )
 }

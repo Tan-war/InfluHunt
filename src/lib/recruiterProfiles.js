@@ -7,7 +7,18 @@ export async function fetchRecruiterProfile(userId) {
   return data
 }
 
-// email and profile_completed are filled in by the database, so they aren't sent.
+// The public page (/recruiters/:id): only the columns it shows, never the sign-in email.
+const PUBLIC_COLUMNS =
+  'id, display_name, brand_name, primary_link, logo_url, niche, platforms, bio, city, audience_size, profile_completed'
+
+export async function fetchPublicRecruiterProfile(userId) {
+  const { data, error } = await supabase.from('recruiter_profiles').select(PUBLIC_COLUMNS).eq('id', userId).maybeSingle()
+  if (error) throw error
+  return data
+}
+
+// email and profile_completed are filled in by the database trigger recruiter_profiles_fill
+// (completed = every About you field, including at least one platform), so they aren't sent.
 export async function saveRecruiterProfile(userId, fields) {
   const { error } = await supabase.from('recruiter_profiles').upsert({
     id: userId,
@@ -18,6 +29,8 @@ export async function saveRecruiterProfile(userId, fields) {
     niche: fields.niche,
     platforms: fields.platforms,
     bio: fields.bio || null,
+    city: fields.city || null,
+    audience_size: fields.audienceSize || null,
   })
   if (error) console.error('[InfluHunt] Saving the recruiter profile failed', error)
   return !error

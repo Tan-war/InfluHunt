@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BriefcaseBusiness, MessageCircle, Plus, Sparkles, Users } from 'lucide-react'
+import { Bell, BriefcaseBusiness, MessageCircle, Plus, Users } from 'lucide-react'
 import Avatar from './Avatar.jsx'
+import { LogoMark } from './brand/Logo.jsx'
 import { btnPrimary } from './ui.js'
 import { useAuth } from '../lib/auth.jsx'
 import { loginPath } from '../lib/redirect.js'
@@ -12,18 +13,47 @@ import { useUnreadNotifications } from '../lib/notifications.js'
 const iconLinkClass =
   'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors duration-200 ease-in-out hover:bg-page'
 
+// On the candidate profile, Messages and Notifications: brand circles with a border, and the
+// one for the page you're on filled navy.
+const brandIconClass = (current) =>
+  `relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ease-in-out ${
+    current ? 'border-brand-navy bg-brand-navy text-white' : 'border-brand-border text-brand-navy hover:border-brand-navy'
+  }`
+
 // Icon only on phones; with its label from 768px up.
 const navLinkClass =
   'flex h-11 shrink-0 items-center gap-2 rounded-full px-2.5 text-ink transition-colors duration-200 ease-in-out hover:bg-page md:px-4'
 
-function NavLink({ to, label, Icon }) {
+// active: the page you're on (My job listings, View applicants, Find talent and the candidate profile). Navy, bold, with a
+// 3px orange bar 8px under the text (under the icon on phones, where the label is hidden).
+function NavLink({ to, label, Icon, active = false, className = '' }) {
+  const bar = <span aria-hidden="true" className="absolute inset-x-0 -bottom-2 h-[3px] rounded-full bg-brand-orange" />
   return (
-    <Link to={to} aria-label={label} className={navLinkClass}>
-      <Icon size={22} strokeWidth={1.75} />
-      <span className="hidden text-sm font-medium md:inline">{label}</span>
+    <Link
+      to={to}
+      aria-label={label}
+      aria-current={active ? 'page' : undefined}
+      className={`${navLinkClass} ${active ? 'text-brand-navy' : ''} ${className}`}
+    >
+      <span className="relative flex">
+        <Icon size={22} strokeWidth={active ? 2.25 : 1.75} />
+        {active && <span className="md:hidden">{bar}</span>}
+      </span>
+      <span className={`relative hidden text-sm md:inline ${active ? 'font-bold' : 'font-medium'}`}>
+        {label}
+        {active && bar}
+      </span>
     </Link>
   )
 }
+
+// On these pages the nav shows View jobs posted (marked as the current page) and Find talent.
+const JOB_LISTING_PAGE = /^\/recruiter\/jobs(\/[^/]+\/applicants)?$/
+// These show all three links (Find talent marked on Find talent and the candidate profile).
+const ALL_LINKS_PAGE = /^\/(recruiter\/talent$|recruiter\/candidates\/|chat(\/|$)|notifications$)/
+const FIND_TALENT_ACTIVE = /^\/recruiter\/(talent$|candidates\/)/
+// The candidate profile, Messages and Notifications get the brand icon circles.
+const BRAND_ICONS_PAGE = /^\/(recruiter\/candidates\/|chat(\/|$)|notifications$)/
 
 const RECRUITER_LINKS = [
   { to: '/recruiter/jobs', label: 'View jobs posted', Icon: BriefcaseBusiness },
@@ -35,7 +65,7 @@ const RECRUITER_LINKS = [
 function CountBadge({ count }) {
   if (count <= 0) return null
   return (
-    <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-white">
+    <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-orange px-1 text-[11px] font-extrabold leading-none text-white ring-2 ring-white">
       {count > 9 ? '9+' : count}
     </span>
   )
@@ -122,6 +152,9 @@ export default function TopBar() {
   const { user, role, loading } = useAuth()
   const { pathname, search } = useLocation()
   const isRecruiter = role === 'recruiter'
+  const brandIcons = BRAND_ICONS_PAGE.test(pathname)
+  const onChat = /^\/chat(\/|$)/.test(pathname)
+  const onNotifications = pathname === '/notifications'
   const unread = useUnreadCount(role ? user?.id : null)
   const unreadNotifications = useUnreadNotifications(role ? user?.id : null)
 
@@ -131,14 +164,15 @@ export default function TopBar() {
         <Link
           to={user && role ? homeFor(role) : '/find'}
           aria-label="InfluHunt home"
-          className="flex items-center gap-2 text-2xl font-bold tracking-tight text-ink"
+          className="flex items-center gap-2.5 font-brand text-2xl font-extrabold tracking-[-0.02em]"
         >
-          {/* Temporary placeholder logo */}
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-ink text-white">
-            <Sparkles size={20} strokeWidth={2} />
-          </span>
+          {/* Same logo as the brand pages (src/components/brand/Logo.jsx). */}
+          <LogoMark width={30} />
           {/* Signed in, the icons need the room, so phones get the logo mark only. */}
-          <span className={user ? 'hidden sm:inline' : ''}>INFLUHUNT</span>
+          <span className={user ? 'hidden sm:inline' : ''}>
+            <span className="text-brand-navy">Influ</span>
+            <span className="text-brand-orange">Hunt</span>
+          </span>
         </Link>
         <div className={`flex items-center ${isRecruiter ? 'gap-1 sm:gap-3' : 'gap-3'}`}>
           {loading ? (
@@ -146,22 +180,40 @@ export default function TopBar() {
             <span className="h-11 w-11 rounded-full bg-page" aria-hidden="true" />
           ) : user ? (
             <>
-              {isRecruiter && (
-                // Two of the three: the page you're on drops out. Elsewhere, the first two.
-                RECRUITER_LINKS.filter((link) => link.to !== pathname)
-                  .slice(0, 2)
-                  .map((link) => <NavLink key={link.to} {...link} />)
-              )}
-              <Link to="/chat" aria-label={unread > 0 ? `Chat, ${unread} unread` : 'Chat'} className={iconLinkClass}>
-                <MessageCircle size={24} strokeWidth={1.75} />
+              {isRecruiter &&
+                (JOB_LISTING_PAGE.test(pathname)
+                  ? RECRUITER_LINKS.slice(0, 2).map((link, i) => <NavLink key={link.to} {...link} active={i === 0} />)
+                  : ALL_LINKS_PAGE.test(pathname)
+                    ? // All three, Find talent last. Phones keep two icons: Post an
+                      // opportunity shows from 768px.
+                      [RECRUITER_LINKS[0], RECRUITER_LINKS[2], RECRUITER_LINKS[1]].map((link) => (
+                        <NavLink
+                          key={link.to}
+                          {...link}
+                          active={link.to === '/recruiter/talent' && FIND_TALENT_ACTIVE.test(pathname)}
+                          className={link.to === '/recruiter/jobs/new' ? 'hidden md:flex' : ''}
+                        />
+                      ))
+                    : // Two of the three: the page you're on drops out. Elsewhere, the first two.
+                    RECRUITER_LINKS.filter((link) => link.to !== pathname)
+                      .slice(0, 2)
+                      .map((link) => <NavLink key={link.to} {...link} />))}
+              <Link
+                to="/chat"
+                aria-label={unread > 0 ? `Chat, ${unread} unread` : 'Chat'}
+                aria-current={onChat ? 'page' : undefined}
+                className={brandIcons ? brandIconClass(onChat) : iconLinkClass}
+              >
+                <MessageCircle size={brandIcons ? 20 : 24} strokeWidth={1.75} />
                 <CountBadge count={unread} />
               </Link>
               <Link
                 to="/notifications"
                 aria-label={unreadNotifications > 0 ? `Notifications, ${unreadNotifications} unread` : 'Notifications'}
-                className={iconLinkClass}
+                aria-current={onNotifications ? 'page' : undefined}
+                className={brandIcons ? brandIconClass(onNotifications) : iconLinkClass}
               >
-                <Bell size={24} strokeWidth={1.75} />
+                <Bell size={brandIcons ? 20 : 24} strokeWidth={1.75} />
                 <CountBadge count={unreadNotifications} />
               </Link>
               <ProfileMenu />

@@ -4,7 +4,9 @@
 //
 // A conversation here is a row from my_conversations(): id, my_side ('recruiter' | 'applicant'),
 // other_id, other_name, other_avatar_url, other_roles, other_role_other, recruiter_brand_name,
-// job_id, job_title, application_id, last_message_at, last_message_preview, unread_count,
+// job_id, job_title, application_id, application_status (applied / viewed / shortlisted /
+// not_selected), last_message_at, last_message_preview, last_message_sender_role ('recruiter' |
+// 'applicant': who sent the last message, for the "You: " prefix), unread_count,
 // recruiter_has_written, created_at.
 import { supabase } from '../supabaseClient.js'
 import { MAX_MESSAGE_LENGTH } from './rules.js'

@@ -47,3 +47,11 @@ export function formatDeadline(iso) {
   const date = new Date(iso)
   return `${date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`
 }
+
+// Closing date with its time: "24 Dec 2026, 11:59 PM" (in the viewer's time zone).
+export function formatClosingDateTime(iso) {
+  const date = new Date(iso)
+  const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return `${day}, ${time}`
+}
