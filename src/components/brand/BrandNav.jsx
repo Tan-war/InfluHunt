@@ -33,13 +33,12 @@ export default function BrandNav({ ctaLabel, ctaTo }) {
           <Link to={loginPath('/recruiter/talent', 'recruiter')} className={`${navLink} hidden md:inline`}>
             Find talent
           </Link>
-          <Link
-            to="/find"
-            aria-current={pathname === '/find' ? 'page' : undefined}
-            className={`${navLink} hidden md:inline`}
-          >
-            Find work
-          </Link>
+          {/* Hidden on the opportunities page itself: the visitor is already there. */}
+          {pathname !== '/find' && (
+            <Link to="/find" className={`${navLink} hidden md:inline`}>
+              Find work
+            </Link>
+          )}
           <Link to={ctaTo} className={`${btnNavy} h-11`}>
             {ctaLabel}
           </Link>
