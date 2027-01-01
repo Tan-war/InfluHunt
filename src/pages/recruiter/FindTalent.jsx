@@ -16,6 +16,7 @@ import {
   focusRing,
   outlinePill,
   pageRoot,
+  pillRow,
 } from '../../components/brand/brandStyles.js'
 import { EXPERIENCE_LEVELS, JOB_TYPES, experienceLabel, jobTypeLabel } from '../../lib/jobs.js'
 import {
@@ -196,24 +197,25 @@ function FilterSheet({ initial, skillOptions, onApply, onClose }) {
 
   return (
     <BottomSheet
-      title="Filters"
+      brand
+      title="Filter and sort"
       onClose={onClose}
       footer={
-        <div className="flex gap-3 font-brand">
+        <div className="flex gap-3">
           <button
             type="button"
             onClick={() => setDraft((d) => ({ ...d, skills: [], jobType: '', experience: '', sort: 'newest' }))}
-            className={`${outlinePill} h-12 flex-1`}
+            className={`${outlinePill} h-12`}
           >
-            Clear
+            Clear all
           </button>
           <button type="button" onClick={() => onApply(draft)} className={`${btnNavy} flex-1`}>
-            Apply
+            Show creators
           </button>
         </div>
       }
     >
-      <div className="space-y-6 font-brand text-brand-navy">
+      <div className="space-y-6">
         <ChipGroup
           label="Skills"
           options={skillOptions.map((skill) => ({ value: skill, label: skill }))}
@@ -250,7 +252,7 @@ function CreatorAvatar({ id, url, name }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => setFailed(false), [url])
   return (
-    <span className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full ${colourFor(id)}`}>
+    <span className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full max-md:h-14 max-md:w-14 ${colourFor(id)}`}>
       {url && !failed ? (
         // no-referrer: Google photo URLs can refuse requests that carry a referrer.
         <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-full w-full object-cover" />
@@ -272,13 +274,13 @@ function CandidateCard({ candidate: c, saved, onToggleSave }) {
   const meta = [c.city?.trim(), experienceText(c.experience_level)].filter(Boolean).join(' · ')
   const openTo = (c.job_types ?? []).map(jobTypeLabel).filter(Boolean)
   return (
-    <li className={`${card} flex flex-col p-6 sm:p-7`}>
-      <div className="flex items-start gap-4">
-        <span className="self-center">
+    <li className={`${card} flex flex-col p-4 md:p-5 web:p-7`}>
+      <div className="flex items-start gap-3 web:gap-4">
+        <span className="web:self-center">
           <CreatorAvatar id={c.id} url={c.avatar_url} name={name} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-[22px] font-extrabold leading-tight tracking-[-0.01em] text-brand-navy">
+          <h2 className="break-words text-lg font-extrabold leading-tight tracking-[-0.01em] text-brand-navy web:text-[22px]">
             {name}
             {c.is_just_starting && (
               <>
@@ -289,7 +291,7 @@ function CandidateCard({ candidate: c, saved, onToggleSave }) {
               </>
             )}
           </h2>
-          {c.roles?.length > 0 && <p className="mt-0.5 text-[17px] font-bold leading-snug text-brand-navy">{creatorTypes(c.roles, c.role_other)}</p>}
+          {c.roles?.length > 0 && <p className="mt-0.5 text-[15px] font-bold leading-snug web:text-[17px] text-brand-navy">{creatorTypes(c.roles, c.role_other)}</p>}
           {meta && <p className="mt-0.5 text-[15px] font-medium text-brand-slate">{meta}</p>}
         </div>
         <button
@@ -303,7 +305,7 @@ function CandidateCard({ candidate: c, saved, onToggleSave }) {
         </button>
       </div>
 
-      {c.bio && <p className="mt-4 line-clamp-3 break-words text-base font-medium leading-[1.6] text-brand-navy">{c.bio}</p>}
+      {c.bio && <p className="mt-3 line-clamp-3 break-words text-[15px] font-medium web:mt-4 web:text-[16px] leading-[1.6] text-brand-navy">{c.bio}</p>}
 
       {c.skills?.length > 0 && (
         <ul className="mt-3.5 flex flex-wrap gap-2" aria-label="Top skills">
@@ -319,17 +321,17 @@ function CandidateCard({ candidate: c, saved, onToggleSave }) {
       )}
 
       {openTo.length > 0 && (
-        <p className="mt-3.5 text-base text-brand-slate">
+        <p className="mt-3.5 text-[15px] text-brand-slate web:text-base">
           <span className="font-bold text-brand-navy">Open to:</span> <span className="font-medium">{openTo.join(', ')}</span>
         </p>
       )}
 
-      <div className="mt-auto pt-5">
-        <div className="flex gap-2.5 border-t border-brand-border pt-5">
-          <Link to={`/recruiter/candidates/${c.id}`} state={{ source: 'talent' }} className={`${outlinePill} h-12 px-6`}>
+      <div className="mt-auto pt-4 web:pt-5">
+        <div className="flex gap-2.5 border-t border-brand-border pt-4 web:pt-5">
+          <Link to={`/recruiter/candidates/${c.id}`} state={{ source: 'talent' }} className={`${outlinePill} h-11 shrink px-3 text-[15px] max-web:flex-1 web:h-12 web:px-6 web:text-base`}>
             View profile
           </Link>
-          <Link to={messagePath(c.id)} onClick={() => track('talent_message_clicked')} className={btnNavy}>
+          <Link to={messagePath(c.id)} onClick={() => track('talent_message_clicked')} className={`${btnNavy} max-web:h-11 px-3 text-[15px] max-web:flex-1 web:h-12 web:px-6 web:text-base`}>
             Message
           </Link>
         </div>
@@ -484,14 +486,14 @@ export default function FindTalent() {
 
   return (
     <div className={pageRoot}>
-      <section className="bg-brand-navy pb-11 pt-14">
+      <section className="bg-brand-navy pb-4 pt-5 md:pb-8 md:pt-10 web:pb-11 web:pt-14">
         <div className={container}>
-          <h1 className="text-[34px] font-extrabold leading-tight tracking-[-0.03em] text-white sm:text-5xl">Find talent</h1>
-          <p className="mt-3 text-lg font-medium text-brand-dim">
+          <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-white md:text-[36px] web:text-[48px] web:leading-none">Find talent</h1>
+          <p className="mt-1 text-[15px] font-medium text-brand-dim md:mt-3 md:text-lg">
             Search creators by skill, type and experience. Message anyone who fits.
           </p>
 
-          <label className="relative mt-7 block">
+          <label className="relative mt-4 block md:mt-7">
             <span className="sr-only">Search name, creator type or skill</span>
             <Search size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-brand-slate" />
             <input
@@ -499,14 +501,14 @@ export default function FindTalent() {
               value={query}
               onChange={(e) => update({ query: e.target.value })}
               placeholder="Search name, creator type or skill"
-              className="h-14 w-full rounded-[14px] bg-white pl-[52px] pr-5 text-lg font-medium text-brand-navy placeholder:text-brand-slate outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
+              className="h-[52px] w-full rounded-[14px] bg-white pl-[48px] pr-4 text-base md:h-14 md:pl-[52px] md:pr-5 md:text-lg font-medium text-brand-navy placeholder:text-brand-slate outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
             />
           </label>
 
-          <p id={typeLabelId} className="mt-6 text-sm font-bold text-brand-dim">
+          <p id={typeLabelId} className="mt-6 text-sm font-bold text-brand-dim max-md:sr-only">
             Type of creator
           </p>
-          <div role="group" aria-labelledby={typeLabelId} className="mt-3 flex flex-wrap gap-2.5">
+          <div role="group" aria-labelledby={typeLabelId} className={`${pillRow} mt-3 md:gap-2.5`}>
             {[{ value: '', label: 'All' }, ...CREATOR_TYPES].map((option) => {
               const active = filters.creatorType === option.value
               return (
@@ -515,7 +517,7 @@ export default function FindTalent() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter({ creatorType: option.value })}
-                  className={`inline-flex h-10 items-center whitespace-nowrap rounded-full border px-[18px] text-base font-bold transition-colors duration-200 ease-in-out ${focusRing} ${
+                  className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-bold md:h-10 md:px-[18px] md:text-base transition-colors duration-200 ease-in-out ${focusRing} ${
                     active ? 'border-white bg-white text-brand-navy' : 'border-white/25 bg-transparent text-white hover:border-white'
                   }`}
                 >
@@ -527,8 +529,8 @@ export default function FindTalent() {
         </div>
       </section>
 
-      <div className={`${container} pb-20 pt-8`}>
-        <div className="hidden gap-4 sm:grid sm:grid-cols-2 md:grid-cols-4">
+      <div className={`${container} pb-8 pt-3.5 md:pb-20 md:pt-8`}>
+        <div className="hidden gap-3 md:grid md:grid-cols-4 web:gap-4">
           <SkillsMenu
             options={allSkills}
             selected={filters.skills}
@@ -544,24 +546,19 @@ export default function FindTalent() {
           <FilterSelect label="Sort by" value={sort} options={SORTS} anyLabel={null} onChange={(v) => update({ sort: v })} />
         </div>
 
-        <button type="button" onClick={() => setSheetOpen(true)} className={`${outlinePill} sm:hidden`}>
-          <SlidersHorizontal size={16} aria-hidden="true" />
-          Filters{sheetCount(filters) + (sort !== 'newest' ? 1 : 0) > 0 && ` (${sheetCount(filters) + (sort !== 'newest' ? 1 : 0)})`}
-        </button>
-
         {chips.length > 0 && (
-          <ul className="mt-4 flex flex-wrap items-center gap-2" aria-label="Active filters">
+          <ul className="flex flex-wrap items-center gap-2 max-md:mb-3 md:mt-4" aria-label="Active filters">
             {chips.map((chip) => (
               <li
                 key={chip.id}
-                className="flex h-8 max-w-full items-center gap-1 rounded-full border border-brand-border bg-white pl-3 pr-1 text-sm font-semibold text-brand-navy"
+                className="flex h-9 max-w-full items-center gap-1 rounded-full border border-brand-border bg-white pl-3 pr-1 md:h-8 text-sm font-semibold text-brand-navy"
               >
                 <span className="truncate">{chip.label}</span>
                 <button
                   type="button"
                   onClick={() => setFilter(chip.remove)}
                   aria-label={`Remove ${chip.label}`}
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-brand-slate transition-colors duration-200 ease-in-out hover:bg-brand-bg hover:text-brand-navy ${focusRing}`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-brand-slate md:h-6 md:w-6 transition-colors duration-200 ease-in-out hover:bg-brand-bg hover:text-brand-navy ${focusRing}`}
                 >
                   <X size={14} />
                 </button>
@@ -579,8 +576,8 @@ export default function FindTalent() {
           </ul>
         )}
 
-        <div className="mt-7 flex min-h-9 flex-wrap items-center justify-between gap-3">
-          <p className="text-lg font-medium text-brand-navy" aria-live="polite">
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 md:mt-7 md:gap-3">
+          <p className="text-base md:text-lg font-medium text-brand-navy" aria-live="polite">
             {result && !loadError && (
               <>
                 <span className="font-extrabold">
@@ -591,12 +588,19 @@ export default function FindTalent() {
               </>
             )}
           </p>
+          <div className="flex items-center gap-2">
           {showSavedToggle && (
             <button type="button" aria-pressed={savedOnly} onClick={() => update({ savedOnly: !savedOnly })} className={`${brandChip(savedOnly)} gap-1.5`}>
               <Bookmark size={16} aria-hidden="true" className={savedOnly ? 'fill-white' : ''} />
               Saved · {savedIds.size}
             </button>
           )}
+          <button type="button" onClick={() => setSheetOpen(true)} className={`${outlinePill} px-4 text-[15px] md:hidden`}>
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            {showSavedToggle ? 'Filter' : 'Filter and sort'}
+            {sheetCount(filters) + (sort !== 'newest' ? 1 : 0) > 0 && ` (${sheetCount(filters) + (sort !== 'newest' ? 1 : 0)})`}
+          </button>
+          </div>
         </div>
 
         {loadError ? (
@@ -630,7 +634,7 @@ export default function FindTalent() {
           )
         ) : (
           <>
-            <ul className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy={result.key !== key}>
+            <ul className="mt-3.5 grid grid-cols-1 gap-3 md:mt-5 md:grid-cols-2 md:gap-4 web:grid-cols-3 web:gap-5" aria-busy={result.key !== key}>
               {rows.map((candidate) => (
                 <CandidateCard
                   key={candidate.id}

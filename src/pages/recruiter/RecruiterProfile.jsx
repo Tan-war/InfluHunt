@@ -49,21 +49,21 @@ export default function RecruiterProfile({ onboarding = false }) {
   return (
     <div className="min-h-screen bg-brand-bg font-brand text-brand-navy">
       {/* Bottom padding on phones keeps the last fields clear of the pinned save bar. */}
-      <div className="mx-auto w-full max-w-[864px] px-6 pb-36 pt-12 sm:pb-20">
+      <div className="mx-auto w-full max-w-[864px] px-4 pb-32 pt-5 md:px-6 md:pb-20 md:pt-10 web:pt-12">
         {!onboarding && (
           <BackLink
             fallback="/recruiter/jobs"
-            className={`mb-6 inline-flex items-center gap-1.5 rounded text-base font-bold text-brand-rust hover:underline ${focusRing}`}
+            className={`mb-6 max-md:hidden inline-flex items-center gap-1.5 rounded text-base font-bold text-brand-rust hover:underline ${focusRing}`}
           />
         )}
-        <h1 className="text-[36px] font-extrabold leading-[1.05] tracking-[-0.035em] text-brand-navy md:text-[52px]">
+        <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy md:text-[36px] web:text-[52px] web:leading-[1.05] web:tracking-[-0.035em]">
           {onboarding ? 'Set up your recruiter profile' : 'Your recruiter profile'}
         </h1>
-        <p className="mt-3 text-[17px] font-medium leading-[26px] text-brand-slate">
+        <p className="mt-1.5 text-[15px] font-medium leading-6 md:mt-3 md:text-[17px] md:leading-[26px] text-brand-slate">
           Applicants see this when they look at your gigs.
         </p>
 
-        <div className="mt-7 rounded-[20px] border border-brand-border bg-white p-5 sm:p-8">
+        <div className="mt-4 rounded-[20px] border border-brand-border bg-white p-4 md:mt-7 md:p-8">
           <RecruiterProfileForm
             userId={user.id}
             initial={initial}

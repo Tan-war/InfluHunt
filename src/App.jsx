@@ -1,6 +1,8 @@
 import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import TopBar from './components/TopBar.jsx'
 import BrandNav, { BrandNavPlaceholder } from './components/brand/BrandNav.jsx'
+import BackBar, { backBarFor } from './components/brand/BackBar.jsx'
+import { hasTabBar } from './components/brand/TabBar.jsx'
 import { useAuth } from './lib/auth.jsx'
 import { loginPath } from './lib/redirect.js'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -27,7 +29,7 @@ import NotFound from './pages/NotFound.jsx'
 
 export default function App() {
   const { pathname, search } = useLocation()
-  const { user, loading } = useAuth()
+  const { user, role, loading } = useAuth()
   // The landing page has its own nav and full-width bands, so it skips the top bar and the content column.
   const isLanding = pathname === '/'
   // The sign-in page fills the whole screen, with no nav at all.
@@ -80,20 +82,34 @@ export default function App() {
     </ErrorBoundary>
   )
 
+  const backBar = backBarFor(pathname)
+  // Room under the page on phones, so the fixed tab bar never covers the last item.
+  const tabBar = user && role && !isLanding && !isLogin && hasTabBar(pathname)
+
   return (
-    <div className="min-h-screen bg-page text-ink">
+    <div className={`min-h-screen text-ink ${isBrandPage ? 'bg-brand-bg' : 'bg-page'} ${tabBar ? 'pb-[var(--tab-bar)] md:pb-0' : ''}`}>
       {isBrandPage ? (
         loading ? (
-          <BrandNavPlaceholder />
+          <>
+            {backBar && <BackBar {...backBar} />}
+            <div className={backBar ? 'hidden md:block' : ''}>
+              <BrandNavPlaceholder />
+            </div>
+          </>
         ) : user ? (
           <TopBar />
         ) : (
-          <BrandNav ctaLabel="Sign up" ctaTo={loginPath(pathname)} />
+          <>
+            {backBar && <BackBar {...backBar} />}
+            <div className={backBar ? 'hidden md:contents' : 'contents'}>
+              <BrandNav ctaLabel="Sign up" ctaTo={loginPath(pathname)} />
+            </div>
+          </>
         )
       ) : (
         !isLanding && !isLogin && <TopBar />
       )}
-      {isLanding || isLogin || isBrandPage ? routes : <main className="mx-auto w-full max-w-content px-6 py-10">{routes}</main>}
+      {isLanding || isLogin || isBrandPage ? routes : <main className="mx-auto w-full max-w-content px-4 py-8 md:px-6 md:py-10">{routes}</main>}
     </div>
   )
 }

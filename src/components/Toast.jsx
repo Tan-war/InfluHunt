@@ -19,7 +19,7 @@ export default function Toast({ show, error = false, children }) {
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center px-6 transition-opacity duration-200 ease-in-out sm:bottom-8 ${
+      className={`pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center px-6 transition-opacity duration-200 ease-in-out md:bottom-8 ${
         show ? 'opacity-100' : 'opacity-0'
       }`}
     >

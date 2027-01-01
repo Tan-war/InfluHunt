@@ -21,7 +21,8 @@ export default function PostJob() {
   const reopening = !!id && params.get('reopen') === '1'
   const navigate = useNavigate()
   const { user, recruiterProfile } = useAuth()
-  const backLink = <BackLink to="/recruiter/jobs" label="My job listings" className={backLinkClass} chevron />
+  // Phones have the back bar instead (BackBar.jsx).
+  const backLink = <BackLink to="/recruiter/jobs" label="My job listings" className={`${backLinkClass} max-md:hidden`} chevron />
   const [initial, setInitial] = useState(() => (id || draftId ? undefined : jobToForm(null)))
   const [published, setPublished] = useState(false)
 
@@ -112,17 +113,18 @@ export default function PostJob() {
   return (
     <div className={pageRoot}>
       {/* Bottom padding on phones keeps the last card clear of the pinned action bar. */}
-      <div className={`${column} pb-44 pt-10 sm:pb-20`}>
+      <div className={`${column} pb-44 pt-4 md:pb-20 md:pt-10`}>
         {/* No My job listings link on Post an opportunity; Edit job keeps it. */}
         {id && backLink}
-        <h1 className="mt-5 text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-5xl">
+        {/* On phones the back bar shows the title. */}
+        <h1 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] max-md:sr-only md:mt-5 md:text-[36px] web:text-[48px] web:leading-none">
           {id ? 'Edit job' : 'Post an opportunity'}
         </h1>
         {id && (
-          <p className="mt-2.5 text-base font-medium text-brand-slate">Applicants who already applied won't be notified of changes.</p>
+          <p className="text-[15px] font-medium text-brand-slate md:mt-2.5 md:text-base">Applicants who already applied won't be notified of changes.</p>
         )}
         {reopening && <p className="mt-2 text-base font-bold text-brand-navy">Pick a new closing date to reopen this listing.</p>}
-        <div className={id ? 'mt-9' : 'mt-8'}>
+        <div className={id ? 'mt-4 md:mt-9' : 'md:mt-8'}>
           <JobForm
             initial={initial}
             submitLabel={id ? 'Save changes' : 'Publish'}
@@ -136,7 +138,7 @@ export default function PostJob() {
       {published && (
         <Modal brand title="Your opportunity is live 🎉" onClose={() => navigate('/recruiter/jobs', { replace: true })}>
           <p className="mt-3 text-base font-medium leading-[26px] text-brand-slate">Applicants can find it on InfluHunt now.</p>
-          <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <div className="mt-7 flex flex-col-reverse gap-3 md:flex-row md:justify-end">
             <button type="button" onClick={() => navigate('/recruiter/talent', { replace: true })} className={`${outlinePill} h-12 px-6`}>
               Find talent
             </button>

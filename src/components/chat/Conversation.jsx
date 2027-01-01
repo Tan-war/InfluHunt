@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
 import Spinner from '../Spinner.jsx'
 import BrandAvatar from '../brand/BrandAvatar.jsx'
 import { chip, focusRing, outlinePill, statusChip } from '../brand/brandStyles.js'
@@ -73,14 +73,15 @@ function Bubble({ message, mine, last = true, partner, onRetry }) {
   const showMeta = last || message.local
   return (
     <div className={`flex items-end gap-2.5 ${mine ? 'justify-end' : 'justify-start'}`}>
+      {/* Not on phones: one person per chat, and their photo is at the top. */}
       {!mine && (
-        <span className="mb-6 w-8 shrink-0">
+        <span className="mb-6 w-8 shrink-0 max-md:hidden">
           {last && partner && <BrandAvatar url={partner.avatarUrl} name={partner.name} id={partner.id} size={32} />}
         </span>
       )}
-      <div className={`flex min-w-0 max-w-[75%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
+      <div className={`flex min-w-0 max-w-[82%] md:max-w-[75%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
         <div
-          className={`max-w-full whitespace-pre-wrap break-words rounded-[22px] px-[22px] py-3.5 text-[17px] font-medium leading-[1.5] [overflow-wrap:anywhere] md:text-lg ${
+          className={`max-w-full whitespace-pre-wrap break-words rounded-[22px] px-4 py-3 text-base font-medium leading-[1.5] [overflow-wrap:anywhere] md:px-[18px] web:px-[22px] web:py-3.5 web:text-lg ${
             mine
               ? 'rounded-br-md bg-brand-navy text-white [&_a]:text-white [&_a]:underline'
               : 'rounded-bl-md border border-brand-border bg-white text-brand-navy'
@@ -107,7 +108,7 @@ function Bubble({ message, mine, last = true, partner, onRetry }) {
 function DayPill({ iso }) {
   return (
     <p className="mb-1 mt-6 flex justify-center">
-      <span className="inline-flex h-[34px] items-center whitespace-nowrap rounded-full border border-brand-border bg-white px-4 text-[15px] font-bold text-brand-navy">
+      <span className="inline-flex h-7 items-center whitespace-nowrap rounded-full border border-brand-border bg-white px-3.5 text-[13px] web:h-[34px] web:px-4 web:text-[15px] font-bold text-brand-navy">
         {formatDayLabel(iso)}
       </span>
     </p>
@@ -117,7 +118,7 @@ function DayPill({ iso }) {
 const SAFETY_NOTE = 'Keep chats on InfluHunt. Never share passwords, OTPs or payment details here.'
 function SafetyNote() {
   return (
-    <p className="mx-auto max-w-[650px] rounded-[14px] bg-brand-border/60 px-5 py-3 text-center text-[15px] font-medium leading-normal text-brand-slate">
+    <p className="mx-auto max-w-[650px] rounded-[14px] bg-brand-border/60 px-4 py-2.5 text-center text-[13px] md:px-5 md:py-3 web:text-[15px] font-medium leading-normal text-brand-slate">
       {SAFETY_NOTE}
     </p>
   )
@@ -167,31 +168,39 @@ function Header({ info }) {
     : `/recruiters/${info.otherId}`
   const profileLabel = isRecruiter ? 'View profile' : 'View page'
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-brand-border px-3 py-3 md:gap-4 md:px-8 md:py-5">
+    <header className="flex shrink-0 items-center gap-3 border-b border-brand-border px-2 py-2 max-md:gap-1 md:gap-4 md:px-5 md:py-4 web:px-8 web:py-5">
       <Link
         to="/chat"
         aria-label="Back to messages"
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-lilac md:hidden ${focusRing}`}
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-lilac md:hidden ${focusRing}`}
       >
         <ArrowLeft size={22} />
       </Link>
-      <BrandAvatar url={info.avatarUrl} name={info.name} id={info.otherId} size={64} className="hidden md:flex" />
-      <BrandAvatar url={info.avatarUrl} name={info.name} id={info.otherId} size={44} className="md:hidden" />
-      <div className="min-w-0 flex-1">
-        {/* On phones the name opens the profile (no room for the button). */}
-        <Link
-          to={profilePath}
-          state={isRecruiter ? { source: 'chat' } : undefined}
-          className={`block truncate rounded text-xl font-extrabold leading-tight md:hidden ${focusRing}`}
-        >
-          {info.name}
-        </Link>
-        <p className="hidden truncate text-[26px] font-extrabold leading-tight md:block">{info.name}</p>
-        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-          {context && (
-            <span className="min-w-0 truncate text-[15px] font-medium leading-snug text-brand-slate md:text-[17px]">{context}</span>
+      <BrandAvatar url={info.avatarUrl} name={info.name} id={info.otherId} size={64} className="hidden max-web:!h-12 max-web:!w-12 md:flex" />
+      {/* Phones: one short line under the name, the status on the right, and a tap opens the profile. */}
+      <Link
+        to={profilePath}
+        state={isRecruiter ? { source: 'chat' } : undefined}
+        aria-label={`${info.name}, ${profileLabel.toLowerCase()}`}
+        className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg md:hidden ${focusRing}`}
+      >
+        <BrandAvatar url={info.avatarUrl} name={info.name} id={info.otherId} size={40} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base font-extrabold leading-tight">{info.name}</span>
+          {(jobChip || context) && (
+            <span className="block truncate text-[13px] font-medium leading-snug text-brand-slate">{jobChip || context}</span>
           )}
-          {context && (jobChip || status) && <span aria-hidden="true" className="text-brand-slate">·</span>}
+        </span>
+        {status && <span className={status.className}>{status.label}</span>}
+        <ChevronRight size={18} className="shrink-0 text-brand-slate" aria-hidden="true" />
+      </Link>
+      <div className="hidden min-w-0 flex-1 md:block">
+        <p className="truncate text-[22px] font-extrabold leading-tight web:text-[26px]">{info.name}</p>
+        <div className="mt-1 flex min-w-0 items-center web:flex-wrap gap-x-2 gap-y-1.5">
+          {context && (
+            <span className="max-web:hidden min-w-0 truncate text-[15px] font-medium leading-snug text-brand-slate web:text-[17px]">{context}</span>
+          )}
+          {context && (jobChip || status) && <span aria-hidden="true" className="text-brand-slate max-web:hidden">·</span>}
           {jobChip && (
             <span className={`${chip} min-w-0 max-w-full bg-brand-bg font-bold text-brand-navy`}>
               <span className="truncate">{jobChip}</span>
@@ -203,7 +212,7 @@ function Header({ info }) {
       <Link
         to={profilePath}
         state={isRecruiter ? { source: 'chat' } : undefined}
-        className={`${outlinePill} hidden md:inline-flex`}
+        className={`${outlinePill} max-web:px-4 max-web:text-[15px] max-md:hidden`}
       >
         {profileLabel}
       </Link>
@@ -390,7 +399,7 @@ export default function Conversation({ conversationId, fullScreen = false }) {
       />
 
       <div className="relative min-h-0 flex-1 bg-brand-bg">
-        <div ref={scrollRef} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain px-4 py-6 md:p-8">
+        <div ref={scrollRef} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain px-4 py-4 md:p-5 web:p-8">
           <SafetyNote />
           {loadingOlder && <p className="pt-4 text-center text-[13px] font-medium text-brand-slate">Loading earlier messages…</p>}
           {!isRecruiter && !hasMore && (
@@ -520,7 +529,7 @@ export function NewConversation({ applicantId, jobId, fullScreen = false }) {
           jobTitle: job?.title,
         }}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto bg-brand-bg px-4 py-6 md:p-8">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-brand-bg px-4 py-4 md:p-5 web:p-8">
         <SafetyNote />
         {pending ? (
           <div className="mt-5">

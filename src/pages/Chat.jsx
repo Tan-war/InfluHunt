@@ -31,7 +31,7 @@ export default function Chat() {
 
   // Always to the role's main page: the previous page here is often just another chat.
   const back = (
-    <div className="flex">
+    <div className="hidden web:flex">
       {role === 'recruiter' ? (
         <BackLink to="/recruiter/jobs" label="Back to job postings" className={slateBack} chevron />
       ) : (
@@ -41,7 +41,7 @@ export default function Chat() {
   )
   const titleRow = (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <h1 className="text-[34px] font-extrabold leading-tight tracking-[-0.025em] sm:text-[44px]">Messages</h1>
+      <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] md:text-[36px] web:text-[44px] web:tracking-[-0.025em]">Messages</h1>
       {back}
     </div>
   )
@@ -63,12 +63,10 @@ export default function Chat() {
   if (!isDesktop) {
     if (conversationId) return <div className={pageRoot}>{renderChat(true)}</div>
     return (
-      <div className={pageRoot}>
-        <div className={`${container} pb-10 pt-8`}>
+      <div className={pageRoot.replace('bg-brand-bg', 'bg-white')}>
+        <div className={`${container} pb-4 pt-5`}>
           {titleRow}
-          <div className={`${card} mt-6 overflow-hidden rounded-[24px]`}>
-            <ChatList />
-          </div>
+          <ChatList />
         </div>
       </div>
     )
@@ -76,12 +74,12 @@ export default function Chat() {
 
   return (
     <div className={pageRoot}>
-      <div className={`${container} pb-10 pt-10`}>
+      <div className={`${container} pb-6 pt-6 web:pb-10 web:pt-10`}>
         {titleRow}
         {/* Fills the screen below the top bar (4rem + 1px), the page padding (2 × 2.5rem), the
             title row (about 3.4rem) and its gap (1.5rem). */}
-        <div className={`${card} mt-6 flex h-[calc(100dvh-14rem)] min-h-[560px] flex-col overflow-hidden rounded-[24px]`}>
-          <div className="grid min-h-0 flex-1 grid-cols-[300px_minmax(0,1fr)]">
+        <div className={`${card} mt-4 flex h-[calc(100dvh-11.5rem)] web:mt-6 web:h-[calc(100dvh-14rem)] min-h-[560px] flex-col overflow-hidden rounded-[24px]`}>
+          <div className="grid min-h-0 flex-1 grid-cols-[272px_minmax(0,1fr)] web:grid-cols-[300px_minmax(0,1fr)]">
             <div className="min-h-0 overflow-y-auto border-r border-brand-border">
               <ChatList activeId={isNew ? null : conversationId} />
             </div>

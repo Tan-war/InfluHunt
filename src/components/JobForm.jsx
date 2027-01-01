@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { CircleCheck } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { CircleCheck, Eye } from 'lucide-react'
+import BottomSheet from './BottomSheet.jsx'
 import TagInput from './TagInput.jsx'
 import { BrandCounter, BrandField, SegmentedControl, brandChip, brandInput, brandTextarea } from './brand/brandForm.jsx'
+import { BACK_BAR_ACTION_ID } from './brand/BackBar.jsx'
 import { btnNavy, btnOrange, card, eyebrow, focusRing, outlinePill, stepBadge } from './brand/brandStyles.js'
 import {
   EXPERIENCE_LEVELS,
@@ -93,16 +96,16 @@ function ChoiceChips({ options, value, onChange, onBlur }) {
 function StepCard({ number, title, children }) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className={`${card} px-5 py-7 sm:px-6`}>
+    <section aria-labelledby={headingId} className={`${card} px-4 py-5 md:px-6 md:py-7`}>
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className={stepBadge}>
           {number}
         </span>
-        <h2 id={headingId} className="text-xl font-extrabold tracking-[-0.01em] text-brand-navy sm:text-[22px]">
+        <h2 id={headingId} className="text-[18px] font-extrabold tracking-[-0.01em] text-brand-navy md:text-[22px] md:leading-7">
           {title}
         </h2>
       </div>
-      <div className="mt-6 space-y-6">{children}</div>
+      <div className="mt-5 space-y-6 md:mt-6">{children}</div>
     </section>
   )
 }
@@ -167,7 +170,7 @@ function Preview({ values, recruiter, picture }) {
             ))}
           </div>
         )}
-        <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-brand-bg p-3">
+        <div className="mt-4 grid grid-cols-2 gap-3 md:max-lg:grid-cols-1 rounded-xl bg-brand-bg p-3">
           <div className="min-w-0">
             <p className="text-xs font-medium text-brand-slate">Pay</p>
             <p className="break-words text-[15px] font-extrabold text-brand-navy">
@@ -262,6 +265,10 @@ export default function JobForm({ initial, submitLabel, onSubmit, onSaveDraft, r
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [amountHint, setAmountHint] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false) // the phone preview sheet
+  // Phones: Save draft sits in the back bar at the top (see BackBar.jsx).
+  const [backBarSlot, setBackBarSlot] = useState(null)
+  useEffect(() => setBackBarSlot(document.getElementById(BACK_BAR_ACTION_ID)), [])
   const formRef = useRef(null)
   const id = useId()
 
@@ -338,9 +345,9 @@ export default function JobForm({ initial, submitLabel, onSubmit, onSaveDraft, r
       ref={formRef}
       onSubmit={handleSubmit}
       noValidate
-      className="grid grid-cols-1 gap-y-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-8"
+      className="grid grid-cols-1 gap-y-4 md:grid-cols-[minmax(0,1fr)_264px] md:gap-x-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-8"
     >
-      <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
+      <div className="min-w-0 space-y-3 md:col-start-1 md:row-start-1 md:space-y-4">
         <StepCard number={1} title="The role">
           <div data-field="title">
             <BrandField label="Job role" error={errorFor('title')} htmlFor={`${id}-title`}>
@@ -428,8 +435,8 @@ export default function JobForm({ initial, submitLabel, onSubmit, onSaveDraft, r
               error={errorFor('applyBy')}
               group
             >
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(2,minmax(0,280px))]">
-                <div>
+              <div className="grid grid-cols-[1.25fr_1fr] gap-3 md:grid-cols-[repeat(2,minmax(0,280px))]">
+                <div className="min-w-0">
                   <label htmlFor={`${id}-applyDate`} className={smallLabel}>
                     Date
                   </label>
@@ -441,10 +448,10 @@ export default function JobForm({ initial, submitLabel, onSubmit, onSaveDraft, r
                     onChange={(e) => set('applyDate')(e.target.value)}
                     onBlur={() => touch('applyBy')}
                     aria-invalid={!!errorFor('applyBy')}
-                    className={brandInput(errorFor('applyBy'))}
+                    className={`${brandInput(errorFor('applyBy'))} max-md:px-3`}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label htmlFor={`${id}-applyTime`} className={smallLabel}>
                     Time (optional)
                   </label>
@@ -454,7 +461,7 @@ export default function JobForm({ initial, submitLabel, onSubmit, onSaveDraft, r
                     value={values.applyTime}
                     onChange={(e) => set('applyTime')(e.target.value)}
                     onBlur={() => touch('applyBy')}
-                    className={brandInput(false)}
+                    className={`${brandInput(false)} max-md:px-3`}
                   />
                 </div>
               </div>
@@ -545,20 +552,60 @@ export default function JobForm({ initial, submitLabel, onSubmit, onSaveDraft, r
         </StepCard>
       </div>
 
-      {/* Beside the form from 1024px (sticky below the 64px top bar); under it on smaller screens. */}
-      <aside className="min-w-0 lg:sticky lg:top-[88px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-        <p className={`${eyebrow} mb-3 mt-4 text-brand-slate lg:mt-0`}>What applicants see</p>
+      {/* Beside the form from 768px (sticky below the 64px top bar); on phones it's in a sheet,
+          opened by Preview in the bar below. */}
+      <aside className="hidden min-w-0 md:sticky md:top-[88px] md:col-start-2 md:row-span-2 md:row-start-1 md:block md:self-start">
+        <p className={`${eyebrow} mb-3 text-brand-slate`}>What applicants see</p>
         <Preview values={values} recruiter={recruiter} picture={picture} />
         <div className="mt-4">
           <Checklist status={status} onJump={jumpTo} />
         </div>
       </aside>
 
-      {/* Sticky at the bottom while scrolling from 640px; fixed to the screen's bottom on phones. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-brand-border bg-white px-5 py-3 sm:sticky sm:bottom-4 sm:rounded-[20px] sm:border sm:px-6 sm:py-4 lg:col-start-1 lg:row-start-2">
+      {backBarSlot &&
+        onSaveDraft &&
+        createPortal(
+          <button
+            type="button"
+            onClick={handleSaveDraft}
+            disabled={saving}
+            className={`h-11 whitespace-nowrap rounded text-[15px] font-bold text-brand-slate disabled:opacity-50 ${focusRing}`}
+          >
+            Save draft
+          </button>,
+          backBarSlot,
+        )}
+
+      {previewOpen && (
+        <BottomSheet
+          brand
+          title="What applicants see"
+          onClose={() => setPreviewOpen(false)}
+          footer={
+            <button type="button" onClick={() => setPreviewOpen(false)} className={`${btnNavy} w-full`}>
+              Keep editing
+            </button>
+          }
+        >
+          <Preview values={values} recruiter={recruiter} picture={picture} />
+          <div className="mt-3">
+            <Checklist
+              status={status}
+              onJump={(field) => {
+                setPreviewOpen(false)
+                // Once the sheet has gone and the page can scroll again.
+                setTimeout(() => jumpTo(field), 50)
+              }}
+            />
+          </div>
+        </BottomSheet>
+      )}
+
+      {/* Sticky at the bottom while scrolling from 768px; fixed to the screen's bottom on phones. */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-brand-border bg-white px-4 pb-safe pt-3 md:sticky md:bottom-4 md:col-start-1 md:row-start-2 md:rounded-[20px] md:border md:px-6 md:py-4">
         {saveError && <p className="mb-2 text-sm font-medium text-red-600">{saveError}</p>}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <p className="text-center text-[13px] font-medium text-brand-slate sm:text-left sm:text-[15px]" aria-live="polite">
+        <div className="flex flex-col gap-2 md:gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          <p className="text-[13px] font-medium text-brand-slate md:text-[15px]" aria-live="polite">
             {doneCount === status.length ? (
               <span className="font-bold text-brand-navy">All set. Ready to publish.</span>
             ) : (
@@ -570,13 +617,23 @@ export default function JobForm({ initial, submitLabel, onSubmit, onSaveDraft, r
               </>
             )}
           </p>
-          <div className="flex gap-3">
+          <div className="h-1.5 overflow-hidden rounded-full bg-brand-border md:hidden" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-brand-navy transition-[width] duration-200 ease-in-out"
+              style={{ width: `${(doneCount / status.length) * 100}%` }}
+            />
+          </div>
+          <div className="mt-1 flex gap-3 md:mt-0">
+            <button type="button" onClick={() => setPreviewOpen(true)} className={`${outlinePill} h-12 md:hidden`}>
+              <Eye size={18} aria-hidden="true" />
+              Preview
+            </button>
             {onSaveDraft && (
               <button
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={saving}
-                className={`${outlinePill} h-12 flex-1 disabled:pointer-events-none disabled:opacity-50 sm:flex-none`}
+                className={`${outlinePill} h-12 disabled:pointer-events-none disabled:opacity-50 max-md:hidden`}
               >
                 Save as draft
               </button>
@@ -584,7 +641,7 @@ export default function JobForm({ initial, submitLabel, onSubmit, onSaveDraft, r
             <button
               type="submit"
               disabled={saving}
-              className={`${btnNavy} flex-1 disabled:pointer-events-none disabled:opacity-50 sm:flex-none`}
+              className={`${btnNavy} flex-1 disabled:pointer-events-none disabled:opacity-50 md:flex-none`}
             >
               {saving ? 'Saving…' : submitLabel}
             </button>

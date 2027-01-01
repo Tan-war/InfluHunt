@@ -4,17 +4,17 @@ import { ArrowRight, Briefcase, ExternalLink, MapPin } from 'lucide-react'
 import BackLink from '../components/BackLink.jsx'
 import Spinner from '../components/Spinner.jsx'
 import { platformIcon } from '../components/ProfileForm.jsx'
-import { backLinkClass, card, emptyCard, emptyIcon, focusRing, outlinePill, pageRoot } from '../components/brand/brandStyles.js'
+import { backLinkClass, card, emptyCard, emptyIcon, focusRing, outlinePill, pageRoot, pillRow } from '../components/brand/brandStyles.js'
 import { fetchPublicRecruiterProfile } from '../lib/recruiterProfiles.js'
 import { JOB_TYPES, fetchJobsByRecruiter, formatJobLocation, formatJobPay, formatJobPayShort, jobTypeLabel } from '../lib/jobs.js'
 import { formatDaysAgo } from '../lib/format.js'
 
 // Brand look; pageRoot, card, backLinkClass, outlinePill and the empty card are shared (brandStyles.js).
-const column = 'mx-auto w-full max-w-[864px] px-6'
+const column = 'mx-auto w-full max-w-[864px] px-4 md:px-6'
 const headerChip =
   'inline-flex h-[30px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-brand-navy'
 const filterPill = (active) =>
-  `inline-flex h-9 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors duration-200 ease-in-out ${focusRing} ${
+  `inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors duration-200 ease-in-out md:h-9 ${focusRing} ${
     active ? 'border-brand-navy bg-brand-navy text-white' : 'border-brand-border bg-white text-brand-navy hover:border-brand-navy'
   }`
 
@@ -45,10 +45,10 @@ function GigCard({ job }) {
     <Link
       to={`/jobs/${job.id}`}
       aria-label={`${job.title}, ${type}, ${formatJobPay(job)}`}
-      className={`group flex items-center gap-4 rounded-[20px] border border-brand-border bg-white p-5 transition duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(23,20,46,0.08)] sm:px-[26px] sm:py-5 ${focusRing}`}
+      className={`group flex items-center gap-4 rounded-[20px] border border-brand-border bg-white p-4 transition duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(23,20,46,0.08)] md:px-[26px] md:py-5 ${focusRing}`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-xl font-extrabold leading-tight tracking-[-0.01em] text-brand-navy">{job.title}</p>
+        <p className="text-lg font-extrabold leading-tight tracking-[-0.01em] md:text-[20px] text-brand-navy">{job.title}</p>
         <p className="mt-1 text-[15px] font-medium text-brand-slate">
           {type} · {formatJobPay(job)}
         </p>
@@ -58,13 +58,11 @@ function GigCard({ job }) {
           </span>
           <span className="text-[13px] font-medium text-brand-slate">Posted {formatDaysAgo(job.created_at)}</span>
         </div>
-        {/* Phones: the short pay sits under the chips. */}
-        <div className="mt-2.5 sm:hidden">{payShort}</div>
       </div>
-      <div className="hidden sm:block">{payShort}</div>
+      <div className="hidden md:block">{payShort}</div>
       <span
         aria-hidden="true"
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brand-border text-brand-navy transition-colors duration-200 ease-in-out group-hover:border-brand-navy"
+        className="flex h-10 w-10 shrink-0 md:h-12 md:w-12 items-center justify-center rounded-full border border-brand-border text-brand-navy transition-colors duration-200 ease-in-out group-hover:border-brand-navy"
       >
         <ArrowRight size={18} />
       </span>
@@ -101,8 +99,8 @@ export default function RecruiterPublicProfile() {
   if (!data) {
     return (
       <div className={pageRoot}>
-        <div className={`${column} pb-20 pt-10`}>
-          <BackLink className={backLinkClass} />
+        <div className={`${column} pb-8 pt-5 md:pb-20 md:pt-10`}>
+          <BackLink className={`${backLinkClass} max-md:hidden`} />
           <h1 className="mt-6 text-[28px] font-extrabold tracking-[-0.02em] text-brand-navy">This profile isn't available</h1>
           <BrowseAllGigs className="mt-5" />
         </div>
@@ -117,28 +115,28 @@ export default function RecruiterPublicProfile() {
 
   return (
     <div className={pageRoot}>
-      <div className={`${column} pb-20 pt-10`}>
-        <BackLink className={backLinkClass} />
+      <div className={`${column} pb-8 pt-5 md:pb-20 md:pt-10`}>
+        <BackLink className={`${backLinkClass} max-md:hidden`} />
 
-        <section className={`${card} mt-7 p-5 sm:p-8`}>
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-            <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-5">
+        <section className={`${card} p-4 md:mt-7 md:p-8`}>
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-5">
+            <div className="flex min-w-0 flex-1 items-center gap-4 max-md:items-start md:gap-5">
               {recruiter.logo_url ? (
                 <img
                   src={recruiter.logo_url}
                   alt=""
-                  className="h-16 w-16 shrink-0 rounded-full object-cover sm:h-[88px] sm:w-[88px]"
+                  className="h-16 w-16 shrink-0 rounded-full object-cover md:h-[88px] md:w-[88px]"
                 />
               ) : (
                 <span
                   aria-hidden="true"
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-peach text-[28px] font-extrabold text-brand-navy sm:h-[88px] sm:w-[88px] sm:text-4xl"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-peach text-[28px] font-extrabold text-brand-navy md:h-[88px] md:w-[88px] md:text-4xl"
                 >
                   {recruiter.brand_name.charAt(0).toUpperCase()}
                 </span>
               )}
               <div className="min-w-0">
-                <h1 className="break-words text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy sm:text-4xl">
+                <h1 className="break-words text-2xl font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy md:text-[36px] web:leading-10">
                   {recruiter.brand_name}
                 </h1>
                 <p className="mt-1.5 text-base font-medium text-brand-slate">by {recruiter.display_name}</p>
@@ -168,14 +166,14 @@ export default function RecruiterPublicProfile() {
               href={recruiter.primary_link}
               target="_blank"
               rel="noopener noreferrer"
-              className={`${outlinePill} w-full sm:w-auto`}
+              className={`${outlinePill} order-last md:order-none`}
             >
               Visit channel
               <ExternalLink size={16} aria-hidden="true" />
             </a>
           </div>
 
-          <div className="mt-7 grid grid-cols-2 gap-6 border-t border-brand-border pt-7">
+          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-brand-border pt-4 md:mt-7 md:gap-6 md:pt-7">
             {recruiter.audience_size > 0 && (
               <Stat label={audienceLabel} value={compactNumber.format(recruiter.audience_size)} />
             )}
@@ -184,18 +182,18 @@ export default function RecruiterPublicProfile() {
         </section>
 
         {recruiter.bio && (
-          <section className={`${card} mt-6 p-5 sm:p-8`} aria-labelledby="about-heading">
-            <h2 id="about-heading" className="text-[22px] font-extrabold tracking-[-0.015em] text-brand-navy">
+          <section className={`${card} mt-3 p-4 md:mt-6 md:p-8`} aria-labelledby="about-heading">
+            <h2 id="about-heading" className="text-[18px] font-extrabold tracking-[-0.015em] md:text-[22px] text-brand-navy">
               About
             </h2>
-            <p className="mt-3 whitespace-pre-line text-[17px] font-medium leading-[29px] text-brand-navy">{recruiter.bio}</p>
+            <p className="mt-2 whitespace-pre-line text-base font-medium leading-[26px] md:mt-3 md:text-[17px] md:leading-[29px] text-brand-navy">{recruiter.bio}</p>
           </section>
         )}
 
-        <section className="mt-10" aria-labelledby="gigs-heading">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <section className="mt-6 md:mt-10" aria-labelledby="gigs-heading">
+          <div className="flex flex-col gap-3 web:flex-row web:items-center web:justify-between">
             <div className="flex items-center gap-2.5">
-              <h2 id="gigs-heading" className="text-[28px] font-extrabold tracking-[-0.02em] text-brand-navy">
+              <h2 id="gigs-heading" className="text-[22px] font-extrabold tracking-[-0.02em] text-brand-navy md:text-[28px]">
                 Open gigs
               </h2>
               <span className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-brand-peach px-2 text-sm font-extrabold text-brand-navy">
@@ -203,7 +201,7 @@ export default function RecruiterPublicProfile() {
               </span>
             </div>
             {jobs.length >= 2 && (
-              <div role="group" aria-label="Filter gigs by job type" className="flex flex-wrap gap-2">
+              <div role="group" aria-label="Filter gigs by job type" className={pillRow}>
                 {TYPE_FILTERS.map((type) => (
                   <button
                     key={type}

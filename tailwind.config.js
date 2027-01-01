@@ -3,6 +3,8 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
+      // Phones are below md (768px), tablets md to 1199px, the web layout from 1200px (web).
+      screens: { web: '1200px' },
       fontFamily: {
         sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Segoe UI"', 'Roboto', 'sans-serif'],
         // Brand pages only (landing page, Find opportunities, job details, profile, recruiter public page, recruiter profile form, My job listings, View applicants, Post an opportunity / Edit job, Find talent, the candidate profile, Messages and Notifications; job drafts live in the job_drafts table, saved creators in saved_candidates).

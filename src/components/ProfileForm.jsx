@@ -83,7 +83,7 @@ const initialsOf = (name) =>
     .map((word) => word[0].toUpperCase())
     .join('') || '?'
 
-const outlinePill = `inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-navy text-[15px] font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white`
+const outlinePill = `inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-navy text-[15px] md:h-10 font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white`
 
 // Stored profile → form values. Older profiles are mapped where a new field replaces an old one.
 function toFormValues(stored, sessionEmail) {
@@ -752,18 +752,16 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
 
       {saveError && <p className="mt-10 text-sm font-medium text-red-600">{saveError}</p>}
 
-      {/* Pinned to the bottom of the screen on phones (fixed, like the job page's Apply bar,
-          because the global overflow-x on html/body stops position: sticky from working);
-          a normal footer from 640px up. The page adds bottom padding on phones to match. */}
+      {/* At the end of the form on every screen: on phones the tab bar has the bottom of the screen. */}
       <div
-        className={`fixed inset-x-0 bottom-0 z-20 border-t border-brand-border bg-white px-5 py-3 sm:static sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-7 ${
-          saveError ? 'sm:mt-4' : 'sm:mt-10'
+        className={`border-t border-brand-border pt-5 md:flex md:justify-end md:pt-7 ${
+          saveError ? 'mt-4' : 'mt-8 md:mt-10'
         }`}
       >
         <button
           type="submit"
           disabled={saving}
-          className={`${btnNavy} w-full font-extrabold disabled:cursor-default disabled:opacity-50 sm:h-[52px] sm:w-auto sm:px-8 sm:text-[17px]`}
+          className={`${btnNavy} w-full font-extrabold disabled:cursor-default disabled:opacity-50 md:h-[52px] md:w-auto md:px-8 md:text-[17px]`}
         >
           {saving ? 'Saving…' : submitLabel}
         </button>
@@ -774,7 +772,7 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
         <div className="font-sans text-ink">
           <Modal title="Discard your changes?" onClose={() => blocker.reset()}>
             <p className="text-muted">You have unsaved changes on your profile.</p>
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
               <button type="button" onClick={() => blocker.proceed()} className={btnText}>
                 Discard
               </button>

@@ -26,11 +26,14 @@ const FILTERS = [
   },
 ]
 
-const column = 'mx-auto w-full max-w-[1024px] px-6'
+const column = 'mx-auto w-full max-w-[1024px] px-4 md:px-6'
 // Edit / Close listing / Reopen in the job card: same look as on the My job listings cards.
-const linkAction = textButton
+const linkAction = `${textButton} max-md:inline-flex max-md:h-11 max-md:items-center`
 const smallChip = 'inline-flex h-7 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold text-brand-navy'
-const actionPill = `inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full border px-[18px] text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out ${focusRing}`
+const actionPill = `inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full border px-[18px] text-[15px] md:text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out ${focusRing}`
+
+// Not a fit and Undo: outlined buttons on phones, quiet text from 768px.
+const quietAction = `${textButton} h-11 rounded-full border border-brand-border text-[15px] md:h-auto md:rounded md:border-0 md:text-base`
 
 const STATUS_PILL = {
   shortlisted: { label: 'Shortlisted', className: 'bg-brand-green-bg text-brand-green' },
@@ -49,7 +52,7 @@ function BackToListings() {
         e.preventDefault()
         navigate(-1)
       }}
-      className={backLinkClass}
+      className={`${backLinkClass} max-md:hidden`}
     >
       <ArrowLeft size={16} aria-hidden="true" />
       My job listings
@@ -65,7 +68,7 @@ function ApplicantCard({ applicant: a, jobId, onStatus }) {
   const reviewed = a.status === 'shortlisted' || a.status === 'not_selected'
 
   return (
-    <li className={`${card} p-6`}>
+    <li className={`${card} p-4 md:p-6`}>
       <div className="flex items-start gap-3.5">
         {a.avatar_url ? (
           <img
@@ -84,7 +87,7 @@ function ApplicantCard({ applicant: a, jobId, onStatus }) {
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h3 className="break-words text-xl font-extrabold text-brand-navy">{a.full_name}</h3>
+            <h3 className="break-words text-lg font-extrabold text-brand-navy md:text-xl">{a.full_name}</h3>
             {pill && (
               <span className={`inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold ${pill.className}`}>
                 {pill.label}
@@ -92,9 +95,9 @@ function ApplicantCard({ applicant: a, jobId, onStatus }) {
             )}
           </div>
           {meta && <p className="mt-0.5 text-[15px] font-medium text-brand-slate">{meta}</p>}
-          <div className="mt-0.5 sm:hidden">{applied}</div>
+          <div className="mt-0.5 md:hidden">{applied}</div>
         </div>
-        <div className="hidden shrink-0 sm:block">{applied}</div>
+        <div className="hidden shrink-0 md:block">{applied}</div>
       </div>
 
       {(a.roles?.length > 0 || a.skills?.length > 0) && (
@@ -127,8 +130,8 @@ function ApplicantCard({ applicant: a, jobId, onStatus }) {
         <p className="mt-3.5 text-[15px] font-medium italic text-brand-slate">“{a.pitch}”</p>
       )}
 
-      <div className="mt-5 flex flex-col gap-3 border-t border-brand-border pt-4 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
-        <div className="grid grid-cols-2 gap-2 min-[480px]:flex">
+      <div className="mt-4 flex flex-col gap-2 border-t border-brand-border pt-4 md:mt-5 md:flex-row md:items-center md:justify-between">
+        <div className="grid grid-cols-2 gap-2 md:flex">
           <Link
             to={`/recruiter/candidates/${a.applicant_id}?application=${a.application_id}`}
             state={{ source: 'applicants' }}
@@ -144,17 +147,18 @@ function ApplicantCard({ applicant: a, jobId, onStatus }) {
             Message
           </Link>
         </div>
-        <div className="flex items-center justify-end gap-6">
+        {/* Phones: full-size buttons, two to a row. */}
+        <div className={`grid gap-2 md:flex md:items-center md:justify-end md:gap-6 ${reviewed ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {reviewed ? (
-            <button type="button" onClick={() => onStatus(a, 'viewed')} className={`${textButton} text-base`}>
+            <button type="button" onClick={() => onStatus(a, 'viewed')} className={quietAction}>
               Undo
             </button>
           ) : (
             <>
-              <button type="button" onClick={() => onStatus(a, 'not_selected')} className={`${textButton} text-base`}>
+              <button type="button" onClick={() => onStatus(a, 'not_selected')} className={quietAction}>
                 Not a fit
               </button>
-              <button type="button" onClick={() => onStatus(a, 'shortlisted')} className={`${btnNavy} h-10 px-[18px]`}>
+              <button type="button" onClick={() => onStatus(a, 'shortlisted')} className={`${btnNavy} max-md:h-11 px-[18px] text-[15px] md:text-base`}>
                 Shortlist
               </button>
             </>
@@ -280,14 +284,14 @@ export default function JobApplicants() {
 
   return (
     <div className={pageRoot}>
-      <div className={`${column} pb-20 pt-10`}>
+      <div className={`${column} pb-8 pt-5 md:pb-20 md:pt-10`}>
         <BackToListings />
 
-        <section className={`${card} mt-5 p-5 sm:p-8`}>
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <section className={`${card} p-4 md:mt-5 md:p-8`}>
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-6">
             <div className="min-w-0">
               <p className="text-sm font-bold text-brand-slate">Applicants for</p>
-              <h1 className="mt-1 break-words text-[28px] font-extrabold leading-tight tracking-[-0.025em] text-brand-navy sm:text-[40px]">
+              <h1 className="mt-1 break-words text-2xl font-extrabold leading-tight tracking-[-0.025em] text-brand-navy md:text-[32px] web:text-[40px]">
                 <Link to={`/jobs/${job.id}`} className={`rounded hover:underline ${focusRing}`}>
                   {job.title}
                 </Link>
@@ -299,19 +303,19 @@ export default function JobApplicants() {
                 <JobChips job={job} />
               </div>
             </div>
-            <div className="flex shrink-0 flex-col gap-4 sm:items-end sm:justify-between sm:self-stretch">
-            <dl className="flex gap-7">
-              <div>
-                <dt className="text-[15px] font-medium text-brand-slate">Applied</dt>
-                <dd className="mt-1 text-[28px] font-extrabold leading-none text-brand-navy">{applicants.length}</dd>
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-brand-border max-md:-mb-2 pt-3 md:flex-col md:items-end md:gap-4 md:self-stretch md:border-t-0 md:pt-0">
+            <dl className="flex gap-5 md:gap-7">
+              <div className="flex flex-row-reverse items-baseline gap-1.5 md:block">
+                <dt className="text-[14px] md:text-[15px] font-medium text-brand-slate">Applied</dt>
+                <dd className="text-xl font-extrabold leading-none md:mt-1 md:text-[28px] text-brand-navy">{applicants.length}</dd>
               </div>
-              <div>
-                <dt className="text-[15px] font-medium text-brand-slate">Shortlisted</dt>
-                <dd className="mt-1 text-[28px] font-extrabold leading-none text-brand-navy">{shortlisted}</dd>
+              <div className="flex flex-row-reverse items-baseline gap-1.5 md:block">
+                <dt className="text-[14px] md:text-[15px] font-medium text-brand-slate">Shortlisted</dt>
+                <dd className="text-xl font-extrabold leading-none md:mt-1 md:text-[28px] text-brand-navy">{shortlisted}</dd>
               </div>
             </dl>
             {/* Same actions as the card on My job listings: Edit and Close while open, Reopen once closed. */}
-            <div className="flex h-[26px] items-center gap-6 text-[15px]">
+            <div className="flex h-11 items-center gap-5 text-[15px] md:h-[26px] md:gap-6">
               {job.is_open ? (
                 <>
                   <Link to={`/recruiter/jobs/${job.id}/edit`} className={linkAction}>
@@ -331,14 +335,14 @@ export default function JobApplicants() {
           </div>
         </section>
 
-        <section className="mt-7" aria-labelledby="applicants-heading">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <h2 id="applicants-heading" className="text-2xl font-extrabold text-brand-navy">
+        <section className="mt-6 md:mt-7" aria-labelledby="applicants-heading">
+          <div className="flex flex-col gap-3 md:gap-4 web:flex-row web:items-center web:justify-between">
+            <h2 id="applicants-heading" className="text-xl font-extrabold text-brand-navy md:text-2xl">
               Applicants
             </h2>
             {applicants.length > 0 && (
               // Scrolls sideways on narrow screens instead of wrapping.
-              <div className="-mx-6 overflow-x-auto px-6 md:mx-0 md:px-0">
+              <div className="pill-scroll -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
                 <div role="tablist" aria-label="Filter by status" className="flex w-max gap-2 p-0.5">
                   {FILTERS.map((f) => (
                     <button

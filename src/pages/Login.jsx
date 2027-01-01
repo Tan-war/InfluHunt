@@ -132,24 +132,24 @@ export default function Login() {
   }
 
   return (
-    <div className={`${pageRoot} flex flex-col lg:flex-row`}>
+    <div className={`${pageRoot} max-md:!min-h-[100dvh] flex flex-col md:flex-row`}>
       <section
         aria-label="Why InfluHunt"
-        className="relative overflow-hidden bg-brand-navy p-6 text-white lg:w-1/2 lg:px-[clamp(24px,5vw,72px)] lg:py-12"
+        className="relative overflow-hidden bg-brand-navy px-4 pb-12 pt-5 text-white md:w-1/2 md:px-[clamp(24px,5vw,72px)] md:py-10 web:py-12"
       >
         <LogoMark
           width={520}
           left="stroke-white/10"
           right="stroke-brand-orange/45"
-          className="pointer-events-none absolute -bottom-[140px] -right-[160px] hidden opacity-50 lg:block"
+          className="pointer-events-none absolute -bottom-[140px] -right-[160px] opacity-50 max-md:w-[300px] max-md:-bottom-[70px] max-md:-right-[110px]"
         />
-        <div className="relative flex h-full flex-col items-start gap-5 lg:justify-between lg:gap-12">
+        <div className="relative flex h-full flex-col items-start gap-7 md:justify-between md:gap-12">
           <Logo onNavy />
           <div className="flex max-w-[480px] flex-col gap-7">
-            <p className="text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] lg:text-[length:clamp(32px,4vw,48px)] lg:leading-[1.1]">
+            <p className="text-[28px] font-extrabold leading-[1.15] tracking-[-0.02em] md:text-[length:clamp(32px,4vw,48px)] md:leading-[1.1]">
               {copy.headline}
             </p>
-            <ul className="hidden flex-col gap-4 lg:flex">
+            <ul className="hidden flex-col gap-4 md:flex">
               {copy.bullets.map((bullet) => (
                 <li key={bullet} className="flex items-start gap-3 text-[15px] leading-[1.6] text-white/85">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-orange text-brand-navy">
@@ -160,14 +160,15 @@ export default function Login() {
               ))}
             </ul>
           </div>
-          <p className="hidden text-[13px] text-brand-haze lg:block">Made for India's creator economy.</p>
+          <p className="hidden text-[13px] text-brand-haze md:block">Made for India's creator economy.</p>
         </div>
       </section>
 
-      <main className="flex justify-center px-5 pb-12 pt-8 lg:w-1/2 lg:items-center lg:px-6 lg:py-12">
-        <div className="flex w-full max-w-[440px] flex-col gap-7">
-          <div className="flex flex-col gap-2.5">
-            <h1 className="text-[40px] font-extrabold leading-tight tracking-[-0.02em]">{copy.title}</h1>
+      {/* Phones: a sheet with rounded corners over the navy. */}
+      <main className="relative flex justify-center bg-brand-bg px-4 pb-8 pt-7 max-md:-mt-6 max-md:flex-1 max-md:rounded-t-[28px] md:w-1/2 md:items-center md:px-6 md:py-12">
+        <div className="flex w-full max-w-[440px] flex-col gap-5 md:gap-7">
+          <div className="flex flex-col gap-1.5 md:gap-2.5">
+            <h1 className="text-[28px] font-extrabold leading-tight md:text-[32px] web:text-[40px] tracking-[-0.02em]">{copy.title}</h1>
             <p className="text-base leading-[1.6] text-brand-slate">{copy.subtext}</p>
           </div>
 
@@ -221,9 +222,20 @@ export default function Login() {
             </p>
           )}
 
+          <ul className="flex flex-col gap-3 md:hidden">
+            {copy.bullets.map((bullet) => (
+              <li key={bullet} className="flex items-start gap-3 text-[15px] font-medium leading-[1.5]">
+                <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-brand-orange text-brand-navy">
+                  <Check size={13} strokeWidth={3} aria-hidden="true" />
+                </span>
+                {bullet}
+              </li>
+            ))}
+          </ul>
+
           {/* Later: "Continue with email" (email OTP) goes here, under the Google button. */}
 
-          <p className="text-center text-[13px] leading-[1.6] text-brand-slate">
+          <p className="text-center text-[13px] leading-[1.6] max-md:mt-auto max-md:pt-4 text-brand-slate">
             By continuing, you agree to our{' '}
             <Link to="/terms" className={`${linkClass} font-bold`}>
               Terms

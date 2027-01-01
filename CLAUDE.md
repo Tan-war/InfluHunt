@@ -26,6 +26,12 @@ Tailwind tokens for these live in `tailwind.config.js`: `bg-page`, `text-ink`, `
 
 Exception, the brand look: the landing page (`/`), the sign-in page (`/login`, full screen with no nav), the Find opportunities page (`/find`), the job details page (`/jobs/:id`), the applicant profile page (`/profile`), the recruiter public page (`/recruiters/:id`), the recruiter profile form (`/recruiter/onboarding`, `/recruiter/profile`), My job listings (`/recruiter/jobs`, with drafts from the `job_drafts` table), View applicants (`/recruiter/jobs/:id/applicants`), Post an opportunity / Edit job (`/recruiter/jobs/new`, `/recruiter/jobs/:id/edit`) Find talent (`/recruiter/talent`, with bookmarks in the `saved_candidates` table), the applicant profile for recruiters (`/recruiter/candidates/:userId`), Messages (`/chat`) and Notifications (`/notifications`) use a navy/orange brand style instead of the rules above: Plus Jakarta Sans (`font-brand`), the `brand-*` colour tokens, and a full-width layout with a 1184px content container. Shared pieces live in `src/components/brand/` (`brandStyles.js`, `Logo.jsx`, `BrandNav.jsx`, `BrandAvatar.jsx`); brand form styles (inputs, pills, fields, sections) are in `src/components/brand/brandForm.jsx`. All other pages still use the system font and the Apple-style tokens above.
 
+## Screen sizes (brand pages)
+
+- Phones (below 768px): 56px top bar, a labelled tab bar at the bottom (`brand/TabBar.jsx`), 16px side padding, 44px touch targets. Pages one level down get a back bar instead of the logo (`brand/BackBar.jsx`). Pop-ups and filters are sheets from the bottom (`Modal.jsx`, `BottomSheet.jsx`). Logged-out visitors get a menu button (`BrandNav.jsx`).
+- Tablets (768 to 1199px, `md:`): text links in the top bar, 24px side padding, two-column cards, centred pop-ups.
+- Web (1200px and up, `web:`): the original layout. Changes for phones and tablets must leave it as it is.
+
 ## Working rule
 
 Build only the screen asked for in each step. Do not add features that were not asked for.

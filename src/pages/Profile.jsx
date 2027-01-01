@@ -47,19 +47,18 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-brand-bg font-brand text-brand-navy">
-      {/* Bottom padding on phones keeps the last fields clear of the pinned save bar. */}
-      <div className="mx-auto w-full max-w-[744px] px-6 pb-28 pt-10 sm:pb-20">
+      <div className="mx-auto w-full max-w-[744px] px-4 pb-8 pt-5 md:px-6 md:pb-20 md:pt-10">
         <BackLink
-          className={`inline-flex items-center gap-1.5 rounded text-base font-bold text-brand-rust hover:underline ${focusRing}`}
+          className={`inline-flex items-center gap-1.5 rounded text-base font-bold text-brand-rust hover:underline max-md:hidden ${focusRing}`}
         />
-        <h1 className="mt-6 text-[38px] font-extrabold leading-[1.05] tracking-[-0.035em] text-brand-navy md:text-[52px]">
+        <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy md:mt-6 md:text-[36px] web:text-[52px] web:leading-[1.05] web:tracking-[-0.035em]">
           Your profile
         </h1>
-        <p className="mt-3.5 text-[17px] font-medium leading-[26px] text-brand-slate">
+        <p className="mt-1.5 text-[15px] font-medium leading-6 md:mt-3.5 md:text-[17px] md:leading-[26px] text-brand-slate">
           Creators on InfluHunt can find you and see this profile. Your email and phone number are never shown.
         </p>
 
-        <div className="mt-7 rounded-[20px] border border-brand-border bg-white p-5 sm:p-8">
+        <div className="mt-4 rounded-[20px] border border-brand-border bg-white p-4 md:mt-7 md:p-8">
           <ProfileForm
             initial={initial}
             sessionEmail={user.email}
@@ -75,7 +74,7 @@ export default function Profile() {
             <button
               type="button"
               onClick={() => setDeleteStep('confirm')}
-              className={`whitespace-nowrap rounded text-sm font-semibold text-brand-rust underline transition-colors duration-200 ease-in-out hover:text-brand-navy ${focusRing}`}
+              className={`whitespace-nowrap rounded text-sm max-md:h-11 font-semibold text-brand-rust underline transition-colors duration-200 ease-in-out hover:text-brand-navy ${focusRing}`}
             >
               Delete my account
             </button>
@@ -88,7 +87,7 @@ export default function Profile() {
         {deleteStep === 'confirm' && (
           <Modal title="Delete your account?" onClose={() => setDeleteStep(null)}>
             <p className="text-muted">This deletes your profile and applications. This can't be undone.</p>
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
               <button type="button" onClick={() => setDeleteStep(null)} className={btnText}>
                 Cancel
               </button>
@@ -107,7 +106,7 @@ export default function Profile() {
           <Modal title="Not available yet" onClose={() => setDeleteStep(null)}>
             <p className="text-muted">Deleting accounts isn't ready yet. Nothing has been deleted.</p>
             <div className="mt-6 flex justify-end">
-              <button type="button" onClick={() => setDeleteStep(null)} className={`${btnPrimary} w-full sm:w-auto`}>
+              <button type="button" onClick={() => setDeleteStep(null)} className={`${btnPrimary} w-full md:w-auto`}>
                 OK
               </button>
             </div>

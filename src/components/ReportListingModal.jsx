@@ -24,7 +24,7 @@ export default function ReportListingModal({ jobId, onClose }) {
       <Modal title="Report sent" onClose={onClose}>
         <p className="text-muted">Thanks. We'll review this listing.</p>
         <div className="mt-6 flex justify-end">
-          <button type="button" onClick={onClose} className={`${btnPrimary} w-full sm:w-auto`}>
+          <button type="button" onClick={onClose} className={`${btnPrimary} w-full md:w-auto`}>
             Done
           </button>
         </div>
@@ -70,7 +70,7 @@ export default function ReportListingModal({ jobId, onClose }) {
           {note.length}/{NOTE_MAX}
         </p>
 
-        <div className="mt-4 flex flex-col-reverse gap-2 border-t border-line pt-6 sm:flex-row sm:justify-end">
+        <div className="mt-4 flex flex-col-reverse gap-2 border-t border-line pt-6 md:flex-row md:justify-end">
           <button type="button" onClick={onClose} className={btnText}>
             Cancel
           </button>

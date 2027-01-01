@@ -17,7 +17,7 @@ export const brandTextarea = (hasError) => `${fieldBase} block px-4 py-3.5 leadi
 
 // Choice pill, same as the filter pills on Find opportunities.
 export const brandChip = (selected) =>
-  `inline-flex h-9 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors duration-200 ease-in-out disabled:cursor-default disabled:opacity-40 ${focusRing} ${
+  `inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors duration-200 ease-in-out md:h-9 disabled:cursor-default disabled:opacity-40 ${focusRing} ${
     selected ? 'border-brand-navy bg-brand-navy text-white' : 'border-brand-border bg-white text-brand-navy enabled:hover:border-brand-navy'
   }`
 
@@ -100,7 +100,7 @@ export function SegmentedControl({ options, value, onChange, labelledBy }) {
             aria-checked={selected}
             tabIndex={selected || (!value && i === 0) ? 0 : -1}
             onClick={() => onChange(option.value)}
-            className={`inline-flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-full border px-2 text-[15px] transition-colors sm:flex-none sm:px-4 duration-200 ease-in-out ${focusRing} ${
+            className={`inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full border px-2 text-[15px] transition-colors sm:flex-none sm:px-4 md:h-9 duration-200 ease-in-out ${focusRing} ${
               selected ? 'border-brand-border bg-white font-bold text-brand-navy' : 'border-transparent font-semibold text-brand-slate hover:text-brand-navy'
             }`}
           >

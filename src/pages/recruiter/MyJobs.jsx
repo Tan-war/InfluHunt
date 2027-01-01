@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Archive, Briefcase, BriefcaseBusiness, FilePen, Plus, RotateCcw } from 'lucide-react'
+import { Archive, Briefcase, BriefcaseBusiness, EllipsisVertical, Eye, FilePen, Pencil, Plus, RotateCcw } from 'lucide-react'
+import BottomSheet from '../../components/BottomSheet.jsx'
 import Modal from '../../components/Modal.jsx'
 import Spinner from '../../components/Spinner.jsx'
 import Toast, { useToast } from '../../components/Toast.jsx'
@@ -38,9 +39,9 @@ const TABS = [
   { key: 'drafts', label: 'Drafts' },
 ]
 
-const column = 'mx-auto w-full max-w-[1024px] px-6'
+const column = 'mx-auto w-full max-w-[1024px] px-4 md:px-6'
 const navyPill = `${btnNavy} disabled:cursor-default disabled:opacity-50`
-const modalOutline = `inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full border border-brand-navy bg-white px-6 text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white ${focusRing}`
+const modalOutline = `inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-brand-navy bg-white px-6 text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white ${focusRing}`
 const chipBase = 'inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold text-brand-navy'
 
 const plural = (n, one, many) => (n === 1 ? one : many)
@@ -58,26 +59,31 @@ function dateLine(job) {
   return Date.now() - at.getTime() < 60_000 ? 'Closed just now' : `Closed on ${formatClosingDateTime(at)}`
 }
 
-// Location, first platform and level, then the date line. Also used by View applicants.
+// Location, first platform and level, then the date line (on its own line on phones and tablets). Also used by View applicants.
 export function JobChips({ job }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 web:gap-2">
       <span className={`${chipBase} bg-brand-lilac`}>{formatJobLocation(job)}</span>
       {job.platforms?.[0] && <span className={`${chipBase} bg-brand-border`}>{job.platforms[0]}</span>}
       <span className={`${chipBase} bg-brand-border`}>{experienceLabel(job.experience_required)}</span>
-      <span className="text-sm font-medium text-brand-slate">{dateLine(job)}</span>
+      <span className="basis-full text-[13px] font-medium text-brand-slate md:text-sm web:basis-auto">{dateLine(job)}</span>
     </div>
   )
 }
 
-function StatCard({ label, value, dot = false }) {
+// One of three numbers: side by side in a single strip on phones and tablets (number first),
+// separate cards on the web. short: the label on phones, where there's less room.
+function StatCard({ label, short = label, value, dot = false }) {
   return (
-    <div className={`${card} p-6`}>
-      <p className="text-[15px] font-medium text-brand-slate">{label}</p>
-      <p className="mt-1.5 flex items-center gap-3 text-[34px] font-extrabold leading-none text-brand-navy">
+    <div className="flex min-w-0 flex-col-reverse justify-end gap-1 border-l border-brand-border px-3 first:border-l-0 md:px-6 web:block web:rounded-[20px] web:border web:bg-white web:p-6 web:first:border">
+      <p className="text-[12px] font-medium text-brand-slate md:text-sm web:text-[15px] web:leading-[22.5px]">
+        <span className="md:hidden">{short}</span>
+        <span className="hidden md:inline">{label}</span>
+      </p>
+      <p className="flex items-center gap-2 text-2xl font-extrabold leading-none text-brand-navy md:text-[28px] web:mt-1.5 web:gap-3 web:text-[34px]">
         {value}
         {dot && (
-          <span className="h-2.5 w-2.5 rounded-full bg-brand-orange">
+          <span className="h-2 w-2 web:h-2.5 web:w-2.5 rounded-full bg-brand-orange">
             <span className="sr-only">(new)</span>
           </span>
         )}
@@ -99,39 +105,50 @@ export function EmptyState({ Icon, title, text, children }) {
   )
 }
 
-function JobCard({ job, applicants, onClose, onReopen }) {
+// onMore: opens the actions sheet on phones (from the three dots); wider screens show Edit,
+// Close listing and Reopen on the card.
+function JobCard({ job, applicants, onClose, onReopen, onMore }) {
   return (
-    <li className={`${card} px-6 py-7`}>
-      <div className="flex flex-col gap-4 md:flex-row md:justify-between md:gap-6">
+    <li className={`${card} relative p-4 md:px-6 md:py-5 web:py-7`}>
+      <div className="flex flex-col gap-3 md:flex-row md:justify-between md:gap-6">
         <div className="min-w-0">
-          <h2 className="text-[22px] font-extrabold leading-tight tracking-[-0.01em] text-brand-navy">
+          <h2 className="break-words pr-9 text-lg font-extrabold leading-tight tracking-[-0.01em] text-brand-navy md:pr-0 md:text-[22px]">
             <Link to={`/jobs/${job.id}`} className={`rounded hover:underline ${focusRing}`}>
               {job.title}
             </Link>
           </h2>
-          <p className="mt-2 text-base font-medium text-brand-slate">
+          <p className="mt-1.5 text-[15px] font-medium text-brand-slate md:mt-2 md:text-base">
             {jobTypeLabel(job.job_type)} · {formatJobPay(job)}
           </p>
           <div className="mt-2.5">
             <JobChips job={job} />
           </div>
+          <button
+            type="button"
+            onClick={() => onMore(job)}
+            aria-label={`More actions for ${job.title}`}
+            aria-haspopup="dialog"
+            className={`absolute right-1.5 top-2 flex h-11 w-11 items-center justify-center rounded-full text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-bg md:hidden ${focusRing}`}
+          >
+            <EllipsisVertical size={20} />
+          </button>
         </div>
 
-        <div className="flex shrink-0 flex-col gap-3 md:items-end md:justify-between">
+        <div className="flex shrink-0 flex-col gap-3 border-t border-brand-border pt-3 md:items-end md:justify-between md:border-t-0 md:pt-0">
           <div className="flex items-center justify-between gap-3">
             <p className="flex items-baseline gap-1">
-              <span className="text-[22px] font-extrabold text-brand-navy">{applicants}</span>
-              <span className="text-base font-medium text-brand-slate">{plural(applicants, 'applicant', 'applicants')}</span>
+              <span className="text-[18px] font-extrabold text-brand-navy md:text-[22px]">{applicants}</span>
+              <span className="text-[15px] md:text-base font-medium text-brand-slate">{plural(applicants, 'applicant', 'applicants')}</span>
             </p>
             <Link
               to={`/recruiter/jobs/${job.id}/applicants`}
               state={{ fromListings: true }}
-              className={`${btnNavy} h-11 px-5`}
+              className={`${btnNavy} max-md:h-11 px-5 text-[15px] md:text-base`}
             >
               View applicants
             </Link>
           </div>
-          <div className="flex gap-6 text-[15px]">
+          <div className="hidden gap-6 text-[15px] md:flex">
             {job.is_open ? (
               <>
                 <Link to={`/recruiter/jobs/${job.id}/edit`} className={textButton}>
@@ -150,6 +167,37 @@ function JobCard({ job, applicants, onClose, onReopen }) {
         </div>
       </div>
     </li>
+  )
+}
+
+const actionRow = `flex h-14 w-full items-center gap-3.5 border-b border-brand-border text-left text-base font-bold text-brand-navy last:border-b-0 ${focusRing}`
+
+// The three dots on a phone card: what else you can do with the listing.
+function JobActionsSheet({ job, onDismiss, onClose, onReopen }) {
+  return (
+    <BottomSheet brand title={job.title} onClose={onDismiss}>
+      <Link to={`/jobs/${job.id}`} className={actionRow}>
+        <Eye size={20} aria-hidden="true" />
+        View as applicant
+      </Link>
+      {job.is_open ? (
+        <>
+          <Link to={`/recruiter/jobs/${job.id}/edit`} className={actionRow}>
+            <Pencil size={20} aria-hidden="true" />
+            Edit listing
+          </Link>
+          <button type="button" onClick={() => onClose(job)} className={actionRow}>
+            <BriefcaseBusiness size={20} aria-hidden="true" />
+            Close listing
+          </button>
+        </>
+      ) : (
+        <button type="button" onClick={() => onReopen(job)} className={actionRow}>
+          <RotateCcw size={20} aria-hidden="true" />
+          Reopen listing
+        </button>
+      )}
+    </BottomSheet>
   )
 }
 
@@ -187,20 +235,20 @@ function DraftCard({ draft, onDelete }) {
   const title = fields.title?.trim()
 
   return (
-    <li className={`${card} px-6 py-7`}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+    <li className={`${card} p-4 md:px-6 md:py-5 web:py-7`}>
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
         <div className="min-w-0">
           <h2
-            className={`break-words text-[22px] font-extrabold leading-tight tracking-[-0.01em] ${
+            className={`break-words text-lg font-extrabold leading-tight tracking-[-0.01em] md:text-[22px] ${
               title ? 'text-brand-navy' : 'text-brand-slate'
             }`}
           >
             {title || 'Untitled draft'}
           </h2>
-          <p className="mt-1.5 text-base font-medium text-brand-slate">Last edited {formatDaysAgo(draft.updated_at)}</p>
+          <p className="mt-1.5 text-[15px] font-medium text-brand-slate md:text-base">Last edited {formatDaysAgo(draft.updated_at)}</p>
         </div>
-        <div className="w-full shrink-0 sm:w-[180px]">
-          <p className="text-[15px] font-bold text-brand-navy sm:text-right">
+        <div className="w-full shrink-0 md:w-[180px]">
+          <p className="text-[14px] font-bold text-brand-navy md:text-right md:text-[15px]">
             {filled.length} of {status.length} details added
           </p>
           <div
@@ -219,23 +267,23 @@ function DraftCard({ draft, onDelete }) {
         </div>
       </div>
 
-      <ul className="mt-5 flex flex-wrap gap-2">
+      <ul className="mt-4 flex flex-wrap gap-2 md:mt-5">
         {filled
           .filter((item) => FILLED[item.field])
           .map((item) => (
             <li
               key={item.field}
-              className="inline-flex h-[34px] items-center whitespace-nowrap rounded-full bg-brand-lilac px-3.5 text-[15px]"
+              className="inline-flex h-[30px] max-w-full items-center whitespace-nowrap rounded-full bg-brand-lilac px-3 text-[13px] md:h-[34px] md:px-3.5 md:text-[15px]"
             >
               <span className="font-medium text-brand-slate">{FILLED[item.field].label}:</span>&nbsp;
-              <span className="font-bold text-brand-navy">{FILLED[item.field].value(fields)}</span>
+              <span className="truncate font-bold text-brand-navy">{FILLED[item.field].value(fields)}</span>
             </li>
           ))}
         {missing.map((item) => (
           <li key={item.field}>
             <Link
               to={editPath}
-              className={`inline-flex h-[34px] items-center whitespace-nowrap rounded-full border border-dashed border-brand-haze px-3.5 text-[15px] font-bold text-brand-slate transition-colors duration-200 ease-in-out hover:border-brand-navy hover:text-brand-navy ${focusRing}`}
+              className={`inline-flex h-[30px] items-center whitespace-nowrap rounded-full border border-dashed border-brand-haze px-3 text-[13px] md:h-[34px] md:px-3.5 md:text-[15px] font-bold text-brand-slate transition-colors duration-200 ease-in-out hover:border-brand-navy hover:text-brand-navy ${focusRing}`}
             >
               + {addText(item)}
             </Link>
@@ -243,23 +291,23 @@ function DraftCard({ draft, onDelete }) {
         ))}
       </ul>
 
-      <div className="mt-6 flex flex-col gap-4 border-t border-brand-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-4 flex flex-col gap-3 border-t border-brand-border pt-4 md:mt-6 md:flex-row md:items-center md:justify-between md:gap-4 md:pt-5">
         {missing.length === 0 ? (
           <span className="inline-flex h-7 w-fit items-center whitespace-nowrap rounded-full bg-brand-green-bg px-3 text-sm font-bold text-brand-green">
             Ready to post
           </span>
         ) : (
-          <p className="text-base font-medium text-brand-slate">Fill in the missing details to post this job.</p>
+          <p className="text-sm font-medium text-brand-slate md:text-base">Fill in the missing details to post this job.</p>
         )}
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:gap-6">
+        <div className="flex items-center justify-between gap-3 md:justify-start md:gap-6">
           <button
             type="button"
             onClick={() => onDelete(draft)}
-            className={`h-11 whitespace-nowrap rounded text-base font-bold text-brand-slate transition-colors duration-200 ease-in-out hover:text-brand-rust sm:h-auto ${focusRing}`}
+            className={`h-11 whitespace-nowrap rounded text-[15px] font-bold text-brand-slate transition-colors duration-200 ease-in-out hover:text-brand-rust md:h-auto md:text-base ${focusRing}`}
           >
             Delete draft
           </button>
-          <Link to={editPath} className={`${btnNavy} h-11 px-6 text-[17px] font-extrabold`}>
+          <Link to={editPath} className={`${btnNavy} max-md:h-11 px-6 text-[15px] md:text-base md:font-extrabold`}>
             Continue editing
           </Link>
         </div>
@@ -276,7 +324,8 @@ function ModalIcon({ Icon, className }) {
   )
 }
 
-const modalButtons = 'mt-7 flex flex-col-reverse gap-3 min-[480px]:flex-row min-[480px]:justify-end'
+// Full-width buttons in the phone sheet, side by side from 768px.
+const modalButtons = 'mt-6 flex flex-col-reverse gap-3 md:mt-7 md:flex-row md:justify-end'
 
 export function CloseModal({ job, applicants, onCancel, onConfirm }) {
   const [notify, setNotify] = useState(false)
@@ -368,8 +417,8 @@ export function ReopenModal({ job, applicants, onCancel, onConfirm, onEditFirst 
 
       <fieldset className="mt-6">
         <legend className="text-base font-extrabold text-brand-navy">New closing date and time</legend>
-        <div className="mt-2.5 grid grid-cols-1 gap-3 min-[480px]:grid-cols-[1.4fr_1fr]">
-          <label className="block">
+        <div className="mt-2.5 grid grid-cols-[1.3fr_1fr] gap-3 md:grid-cols-[1.4fr_1fr]">
+          <label className="block min-w-0">
             <span className="mb-1.5 block text-sm font-medium text-brand-slate">Date</span>
             <input
               type="date"
@@ -380,7 +429,7 @@ export function ReopenModal({ job, applicants, onCancel, onConfirm, onEditFirst 
               className={brandInput(!!error)}
             />
           </label>
-          <label className="block">
+          <label className="block min-w-0">
             <span className="mb-1.5 block text-sm font-medium text-brand-slate">Time</span>
             <input
               type="time"
@@ -395,7 +444,7 @@ export function ReopenModal({ job, applicants, onCancel, onConfirm, onEditFirst 
         {error && <p className="mt-2 text-sm font-medium text-red-600">{error}</p>}
       </fieldset>
 
-      <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-brand-bg px-[22px] py-[18px] min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
+      <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-brand-bg px-4 py-4 md:px-[22px] md:py-[18px]">
         <div>
           <p className="text-base font-extrabold text-brand-navy">Want to update it first?</p>
           <p className="text-sm font-medium text-brand-slate">Pay, details or skills may have changed since you closed it.</p>
@@ -409,7 +458,7 @@ export function ReopenModal({ job, applicants, onCancel, onConfirm, onEditFirst 
         </button>
       </div>
 
-      <div className="mt-6 flex flex-col-reverse gap-3 min-[480px]:flex-row min-[480px]:justify-end">
+      <div className={modalButtons}>
         <button type="button" onClick={onCancel} className={modalOutline}>
           Cancel
         </button>
@@ -460,6 +509,7 @@ export default function MyJobs() {
   const [counts, setCounts] = useState({})
   const [loadError, setLoadError] = useState(false)
   const [closing, setClosing] = useState(null) // job in the Close pop-up
+  const [acting, setActing] = useState(null) // job in the phone actions sheet
   const [reopening, setReopening] = useState(null) // job in the Reopen pop-up
   const [deleting, setDeleting] = useState(null) // draft in the Delete pop-up
   const [toastVisible, showToast] = useToast()
@@ -567,9 +617,10 @@ export default function MyJobs() {
   }
 
   const postJob = (
-    <Link to="/recruiter/jobs/new" className={`${btnNavy} h-12 w-full gap-2.5 sm:h-[52px] sm:w-auto sm:px-7 sm:text-lg sm:font-extrabold`}>
+    <Link to="/recruiter/jobs/new" className={`${btnNavy} max-md:h-11 shrink-0 gap-2 px-[18px] text-[15px] md:h-12 md:gap-2.5 md:px-6 md:text-base web:h-[52px] web:px-7 web:text-lg web:font-extrabold`}>
       <Plus size={20} aria-hidden="true" />
-      Post a job
+      <span className="md:hidden">Post</span>
+      <span className="hidden md:inline">Post a job</span>
     </Link>
   )
 
@@ -611,6 +662,7 @@ export default function MyJobs() {
               applicants={applicantsFor(job)}
               onClose={setClosing}
               onReopen={setReopening}
+              onMore={setActing}
             />
           ))}
         </ul>
@@ -619,21 +671,21 @@ export default function MyJobs() {
 
   return (
     <div className={pageRoot}>
-      <div className={`${column} pb-20 pt-12`}>
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy sm:text-5xl">
+      <div className={`${column} pb-8 pt-5 md:pb-20 md:pt-10 web:pt-12`}>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy md:text-[36px] web:text-[48px] web:leading-none">
             My job listings
           </h1>
           {postJob}
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="mt-4 grid grid-cols-3 rounded-[20px] border border-brand-border bg-white py-3.5 md:mt-6 md:py-5 web:mt-8 web:gap-4 web:rounded-none web:border-0 web:bg-transparent web:py-0">
           <StatCard label="Open listings" value={open.length} />
-          <StatCard label="Total applicants" value={totalApplicants} />
-          <StatCard label="New, not yet reviewed" value={newApplicants} dot={newApplicants > 0} />
+          <StatCard label="Total applicants" short="Applicants" value={totalApplicants} />
+          <StatCard label="New, not yet reviewed" short="New to review" value={newApplicants} dot={newApplicants > 0} />
         </div>
 
-        <div role="tablist" aria-label="Listings" className="mt-7 flex flex-wrap gap-2">
+        <div role="tablist" aria-label="Listings" className="mt-3.5 grid grid-cols-3 gap-2 md:mt-7 md:flex md:flex-wrap">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -641,16 +693,30 @@ export default function MyJobs() {
               role="tab"
               aria-selected={tab === t.key}
               onClick={() => setParams(t.key === 'open' ? {} : { tab: t.key }, { replace: true })}
-              className={tabPill(tab === t.key)}
+              className={`${tabPill(tab === t.key)} !px-1 md:!px-4`}
             >
               {t.label} · {tabCount[t.key]}
             </button>
           ))}
         </div>
 
-        <div className="mt-4">{list}</div>
+        <div className="mt-3.5 md:mt-4">{list}</div>
       </div>
 
+      {acting && (
+        <JobActionsSheet
+          job={acting}
+          onDismiss={() => setActing(null)}
+          onClose={(job) => {
+            setActing(null)
+            setClosing(job)
+          }}
+          onReopen={(job) => {
+            setActing(null)
+            setReopening(job)
+          }}
+        />
+      )}
       {closing && (
         <CloseModal
           job={closing}

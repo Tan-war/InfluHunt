@@ -11,6 +11,7 @@ import {
   eyebrow,
   outlinePill,
   pageRoot,
+  pillRow,
   tabPill,
   textButton,
 } from '../components/brand/brandStyles.js'
@@ -29,6 +30,9 @@ const GROUPS = [
 const LISTING_TYPES = GROUPS[3].types
 // Secondary action: the outline pill with a light border.
 const quietPill = outlinePill.replace('border-brand-navy', 'border-brand-border hover:border-brand-navy')
+
+// The card's buttons: a little smaller on phones.
+const actionSize = 'max-md:h-11 max-md:px-[18px] max-md:text-[15px] md:h-12 md:px-6'
 
 const BADGE_ICON = {
   new_application: Plus,
@@ -70,7 +74,7 @@ function NotificationAvatar({ item }) {
   const listing = LISTING_TYPES.includes(item.type)
   const Icon = listing ? Clock : (BADGE_ICON[item.type] ?? Bell)
   return (
-    <span className="relative shrink-0" aria-hidden="true">
+    <span className="relative shrink-0 self-start" aria-hidden="true">
       {listing ? (
         <BrandAvatar url={item.job_image_url} name={item.job_title ?? ''} id={item.job_id ?? item.id} size={52} />
       ) : (
@@ -88,31 +92,32 @@ function NotificationCard({ item, onAction }) {
   const { primary, secondary } = actionsFor(item)
   const body = item.body ? stripQuotes(item.body) : ''
   return (
-    <li className={`${card} relative p-5 sm:p-7`}>
+    <li className={`${card} relative p-4 md:p-6 web:p-7`}>
       {unread && (
-        <span className="absolute left-3.5 top-3.5 h-2 w-2 rounded-full bg-brand-orange">
+        <span className="absolute left-2 top-2 h-2 w-2 md:left-3.5 md:top-3.5 rounded-full bg-brand-orange">
           <span className="sr-only">Unread</span>
         </span>
       )}
-      <div className="flex gap-4">
+      <div className="flex gap-3 md:gap-4">
         <NotificationAvatar item={item} />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-            <h3 className={`min-w-0 break-words text-lg leading-snug sm:text-xl ${unread ? 'font-extrabold' : 'font-medium'}`}>
+          <div className="flex items-start justify-between gap-3 md:gap-4">
+            <h3 className={`min-w-0 break-words text-base leading-snug md:text-[18px] web:text-[20px] web:leading-7 ${unread ? 'font-extrabold' : 'font-medium'}`}>
               {item.title}
             </h3>
-            <p className="shrink-0 whitespace-nowrap text-[15px] font-medium leading-snug text-brand-slate sm:text-base">
-              {formatWhen(item.created_at)}
+            <p className="shrink-0 whitespace-nowrap text-[13px] font-medium leading-snug text-brand-slate max-md:pt-0.5 md:text-[15px] web:text-[16px] web:leading-6">
+              <span className="md:hidden">{formatListTime(item.created_at)}</span>
+              <span className="max-md:hidden">{formatWhen(item.created_at)}</span>
             </p>
           </div>
           {body && (
-            <p className="mt-2.5 break-words border-l-2 border-brand-border pl-4 text-base font-medium leading-normal text-brand-slate sm:text-lg">
+            <p className="mt-1.5 break-words text-[15px] font-medium leading-normal text-brand-slate md:mt-2.5 md:border-l-2 md:border-brand-border md:pl-4 md:text-[16px] web:text-[18px] web:leading-7">
               {body}
             </p>
           )}
-          <div className="mt-[18px] flex flex-wrap items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-[18px] md:gap-3">
             {primary?.to && (
-              <Link to={primary.to} state={primary.state} onClick={() => onAction(item, 'primary')} className={btnNavy}>
+              <Link to={primary.to} state={primary.state} onClick={() => onAction(item, 'primary')} className={`${btnNavy} ${actionSize}`}>
                 {primary.label}
               </Link>
             )}
@@ -120,13 +125,13 @@ function NotificationCard({ item, onAction }) {
               <Link
                 to={secondary.to}
                 onClick={() => onAction(item, 'secondary')}
-                className={`${quietPill} h-12 px-6`}
+                className={`${quietPill} ${actionSize}`}
               >
                 {secondary.label}
               </Link>
             )}
             {unread && (
-              <button type="button" onClick={() => onAction(item, 'mark_read')} className={`${textButton} ml-1 text-base`}>
+              <button type="button" onClick={() => onAction(item, 'mark_read')} className={`${textButton} h-11 px-1 text-[15px] md:ml-1 md:h-auto md:px-0 md:text-base`}>
                 Mark as read
               </button>
             )}
@@ -235,8 +240,8 @@ export default function Notifications() {
     content = <p className="mt-12 text-center text-base font-medium text-brand-slate">Nothing here yet.</p>
   } else {
     content = sectionsOf(shown).map((section) => (
-      <section key={section.label} className="mt-8">
-        <h2 className={`${eyebrow} mb-4 text-brand-slate`}>{section.label}</h2>
+      <section key={section.label} className="mt-5 md:mt-8">
+        <h2 className={`${eyebrow} mb-2.5 md:mb-4 text-brand-slate`}>{section.label}</h2>
         <ul className="flex flex-col gap-3">
           {section.items.map((item) => (
             <NotificationCard key={item.id} item={item} onAction={onAction} />
@@ -248,24 +253,24 @@ export default function Notifications() {
 
   return (
     <div className={pageRoot}>
-      <div className="mx-auto w-full max-w-[816px] px-6 pb-20 pt-12">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="mx-auto w-full max-w-[816px] px-4 pb-8 pt-5 md:px-6 md:pb-20 md:pt-10 web:pt-12">
+        <div className="flex items-end justify-between gap-x-3 md:gap-x-6">
           <div className="min-w-0">
-            <h1 className="text-[38px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[56px]">Notifications</h1>
+            <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[36px] web:text-[56px]">Notifications</h1>
             {items && (
-              <p className="mt-2 text-[17px] font-medium leading-snug text-brand-slate sm:text-[19px]">
+              <p className="mt-1 text-[15px] font-medium leading-snug text-brand-slate md:mt-2 md:text-[17px] web:text-[19px]">
                 {unreadTotal > 0 ? `${unreadTotal} new since you last checked` : "You're all caught up"}
               </p>
             )}
           </div>
           {unreadTotal > 0 && (
-            <button type="button" onClick={markAllRead} className={outlinePill}>
+            <button type="button" onClick={markAllRead} className={`${outlinePill} max-md:-mb-2.5 max-md:border-0 max-md:px-0 max-md:text-[15px] max-md:text-brand-rust max-md:hover:bg-transparent max-md:hover:text-brand-rust max-md:hover:underline`}>
               Mark all as read
             </button>
           )}
         </div>
 
-        <div role="tablist" aria-label="Show" className="mt-7 flex flex-wrap gap-2">
+        <div role="tablist" aria-label="Show" className={`${pillRow} mt-3 md:mt-7`}>
           {GROUPS.map((g) => {
             const n = unreadIn(g.types)
             const active = g.key === group.key
@@ -276,7 +281,7 @@ export default function Notifications() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => pickGroup(g.key)}
-                className={`${tabPill(active)} h-12 px-5 text-[17px] sm:text-[19px]`}
+                className={`${tabPill(active)} web:!h-12 web:!px-5 web:!text-[19px]`}
               >
                 {g.label}
                 {n > 0 ? ` · ${n}` : ''}

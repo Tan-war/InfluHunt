@@ -15,7 +15,7 @@ const MAX_AUDIENCE_DIGITS = 9
 const withIndianCommas = (digits) => (digits ? new Intl.NumberFormat('en-IN').format(Number(digits)) : '')
 
 const outlinePill = `inline-flex h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border border-brand-navy px-5 text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white`
-const saveButton = `${btnNavy} h-12 w-full text-base disabled:cursor-default disabled:opacity-50 sm:h-[52px] sm:w-auto sm:px-8 sm:text-[17px] sm:font-extrabold`
+const saveButton = `${btnNavy} h-12 w-full text-[16px] disabled:cursor-default disabled:opacity-50 md:h-[52px] md:w-auto md:px-8 md:text-[17px] md:font-extrabold`
 
 function isFullHttpsLink(text) {
   if (!/^https:\/\//i.test(text.trim())) return false
@@ -67,7 +67,7 @@ function LogoAvatar({ url, letterFrom, dimmed }) {
   const letter = (letterFrom.trim()[0] ?? '?').toUpperCase()
   return (
     <span
-      className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-peach transition-opacity duration-200 ease-in-out sm:h-[72px] sm:w-[72px] ${
+      className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-peach transition-opacity duration-200 ease-in-out md:h-[72px] md:w-[72px] ${
         dimmed ? 'opacity-60' : ''
       }`}
     >
@@ -341,17 +341,17 @@ export default function RecruiterProfileForm({ userId, initial, email, emailHint
       {saveError && <p className="mt-8 text-sm font-medium text-red-600">{saveError}</p>}
 
       {/* Pinned to the bottom of the screen on phones (fixed, like the applicant profile's
-          save bar); a footer row inside the card from 640px up. The page adds bottom padding
+          save bar); a footer row inside the card from 768px up. The page adds bottom padding
           on phones so the bar never covers the last field. */}
       <div
-        className={`fixed inset-x-0 bottom-0 z-20 border-t border-brand-border bg-white px-5 py-3 sm:static sm:flex sm:items-center sm:justify-between sm:gap-4 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-7 ${
-          saveError ? 'sm:mt-4' : 'sm:mt-8'
+        className={`fixed inset-x-0 bottom-0 z-20 border-t border-brand-border bg-white px-4 pb-safe pt-3 max-md:flex max-md:flex-col-reverse md:static md:flex md:items-center md:justify-between md:gap-4 md:bg-transparent md:px-0 md:!pb-0 md:pt-7 ${
+          saveError ? 'md:mt-4' : 'md:mt-8'
         }`}
       >
         {footerNote ? (
-          <p className="mb-2 text-center text-[13px] font-medium text-brand-slate sm:mb-0 sm:text-left sm:text-sm">{footerNote}</p>
+          <p className="mt-2 text-center text-[13px] font-medium text-brand-slate md:mt-0 md:text-left md:text-sm">{footerNote}</p>
         ) : (
-          <span className="hidden sm:block" />
+          <span className="hidden md:block" />
         )}
         <button type="submit" disabled={saving || uploading} className={saveButton}>
           {saving ? 'Saving…' : submitLabel}

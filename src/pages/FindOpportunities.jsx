@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
+import BottomSheet from '../components/BottomSheet.jsx'
 import Modal from '../components/Modal.jsx'
 import ApplicationTracker from '../components/ApplicationTracker.jsx'
 import CreatorChatLink from '../components/chat/CreatorChatLink.jsx'
 import Spinner from '../components/Spinner.jsx'
-import { container, focusRing } from '../components/brand/brandStyles.js'
+import { btnNavy, container, focusRing, outlinePill } from '../components/brand/brandStyles.js'
 import {
   EXPERIENCE_LEVELS,
   JOB_TYPES,
@@ -65,7 +67,7 @@ function FilterGroup({ label, options, value, onSelect }) {
               type="button"
               aria-pressed={active}
               onClick={() => onSelect(option)}
-              className={`inline-flex h-9 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors duration-200 ease-in-out ${focusRing} ${
+              className={`inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors duration-200 ease-in-out md:h-9 ${focusRing} ${
                 active
                   ? 'border-brand-navy bg-brand-navy text-white'
                   : 'border-brand-border bg-white text-brand-navy hover:border-brand-navy'
@@ -85,7 +87,7 @@ const cardChip = 'inline-flex h-7 items-center rounded-full bg-brand-lilac px-3 
 function OpportunityCard({ job, applied, onViewApplication }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-card border border-brand-border bg-white transition duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(23,20,46,0.08)]">
-      <div className="flex h-[52px] items-center justify-between gap-3 bg-brand-peach px-5">
+      <div className="flex h-[52px] items-center justify-between gap-3 bg-brand-peach px-4 max-md:h-11 md:px-5">
         <span className="truncate text-[15px] font-extrabold text-brand-navy">{job.brand_name}</span>
         {job.platforms[0] && (
           <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-white px-2.5 text-[13px] font-semibold text-brand-navy">
@@ -94,8 +96,8 @@ function OpportunityCard({ job, applied, onViewApplication }) {
         )}
       </div>
 
-      <div className="flex flex-1 flex-col px-5 pb-5 pt-5">
-        <h2 className="text-2xl font-extrabold leading-[1.2] tracking-[-0.02em] text-brand-navy">{job.title}</h2>
+      <div className="flex flex-1 flex-col p-4 md:p-5">
+        <h2 className="text-xl font-extrabold leading-[1.2] tracking-[-0.02em] text-brand-navy md:text-[24px]">{job.title}</h2>
         {job.niche && <p className="mt-2 text-[15px] font-medium text-brand-slate">{job.niche}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           <span className={cardChip}>{formatJobLocation(job)}</span>
@@ -108,7 +110,7 @@ function OpportunityCard({ job, applied, onViewApplication }) {
             <Link
               to={`/jobs/${job.id}`}
               state={{ fromList: true }}
-              className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand-navy px-[22px] text-base font-bold text-white transition-opacity duration-200 ease-in-out hover:opacity-90 ${focusRing}`}
+              className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand-navy px-5 text-[15px] font-bold text-white md:px-[22px] md:text-base transition-opacity duration-200 ease-in-out hover:opacity-90 ${focusRing}`}
             >
               View details
             </Link>
@@ -118,7 +120,7 @@ function OpportunityCard({ job, applied, onViewApplication }) {
               <button
                 type="button"
                 onClick={onViewApplication}
-                className={`rounded text-sm font-semibold text-brand-rust hover:underline ${focusRing}`}
+                className={`rounded text-sm font-semibold max-md:h-11 text-brand-rust hover:underline ${focusRing}`}
               >
                 View application
               </button>
@@ -135,6 +137,7 @@ export default function FindOpportunities() {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const filters = filtersFromParams(params)
+  const [sheetOpen, setSheetOpen] = useState(false) // the phone filters
   const [trackedJob, setTrackedJob] = useState(null) // job whose application pop-up is open
   // The applicant's applications by job id, for "View application" and the tracker.
   const [applications, setApplications] = useState({})
@@ -175,7 +178,10 @@ export default function FindOpportunities() {
     (job) =>
       (job.title.toLowerCase().includes(q) || job.brand_name.toLowerCase().includes(q)) && matchesFilters(job, filters),
   )
+  const activeFilters = FILTERS.filter(({ key }) => filters[key] !== 'All')
   const hasActiveFilter = Object.values(filters).some((value) => value !== 'All')
+
+  const clearFilters = () => updateParams(Object.fromEntries(FILTERS.map(({ param }) => [param, null])))
 
   // replace, not push, so typing doesn't fill the back button history.
   function updateParams(changes) {
@@ -212,30 +218,50 @@ export default function FindOpportunities() {
 
   return (
     <div className="min-h-screen bg-brand-bg font-brand text-brand-navy">
-      <div className={`${container} pb-20 pt-[50px]`}>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+      <div className={`${container} pb-8 pt-5 md:pb-20 md:pt-10 web:pt-[50px]`}>
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6 web:gap-10">
           <div>
-            <h1 className="text-[38px] font-extrabold leading-[1.05] tracking-[-0.035em] text-brand-navy md:text-[52px]">
+            <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy md:text-[36px] web:text-[52px] web:leading-[1.05] web:tracking-[-0.035em]">
               Find opportunities
             </h1>
-            <p className="mt-1.5 text-lg font-medium text-brand-slate">Work with influencers you already watch.</p>
+            <p className="mt-1 text-[15px] font-medium text-brand-slate md:mt-1.5 md:text-base web:text-lg">Work with influencers you already watch.</p>
           </div>
-          <div className="w-full lg:w-[420px] lg:shrink-0">
-            <label htmlFor="job-search" className="block text-sm font-bold text-brand-navy">
+          <div className="w-full md:w-[300px] md:shrink-0 web:w-[420px]">
+            <label htmlFor="job-search" className="block text-sm font-bold text-brand-navy max-md:sr-only">
               Search
             </label>
+            <div className="flex items-center gap-2">
+            <span className="relative block min-w-0 flex-1 md:mt-2">
+            <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brand-slate web:hidden" aria-hidden="true" />
             <input
               id="job-search"
               type="search"
               value={query}
               onChange={(e) => updateParams({ q: e.target.value })}
               placeholder="Search role or channel"
-              className={`mt-2 h-12 w-full rounded-[14px] border border-brand-border bg-white px-[18px] text-[17px] font-medium text-brand-navy placeholder:text-brand-slate transition-colors duration-200 ease-in-out focus:border-brand-navy ${focusRing}`}
+              className={`h-12 w-full rounded-[14px] border border-brand-border bg-white pl-11 pr-3 text-[16px] web:px-[18px] web:text-[17px] font-medium text-brand-navy placeholder:text-brand-slate transition-colors duration-200 ease-in-out focus:border-brand-navy ${focusRing}`}
             />
+            </span>
+            {/* Phones: the filters are in a sheet behind this button. */}
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-label={activeFilters.length > 0 ? `Filters, ${activeFilters.length} on` : 'Filters'}
+              aria-haspopup="dialog"
+              className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-brand-navy bg-white text-brand-navy md:hidden ${focusRing}`}
+            >
+              <SlidersHorizontal size={20} aria-hidden="true" />
+              {activeFilters.length > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-peach px-1 text-[11px] font-extrabold ring-2 ring-brand-bg">
+                  {activeFilters.length}
+                </span>
+              )}
+            </button>
+            </div>
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-5 rounded-[20px] bg-brand-lilac p-5 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:px-6">
+        <div className="mt-5 hidden gap-5 rounded-[20px] bg-brand-lilac p-5 md:grid md:grid-cols-2 web:flex web:flex-row web:flex-wrap web:gap-x-6 web:px-6">
           {FILTERS.map(({ key, param, label, options }) => (
             <FilterGroup
               key={key}
@@ -247,14 +273,32 @@ export default function FindOpportunities() {
           ))}
         </div>
 
-        <div className="mt-6 flex items-center justify-between gap-4">
+        {activeFilters.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2 md:hidden" aria-label="Filters on">
+            {activeFilters.map(({ key, param }) => (
+              <li key={key}>
+                <button
+                  type="button"
+                  onClick={() => updateParams({ [param]: null })}
+                  aria-label={`Remove ${filters[key]}`}
+                  className={`inline-flex h-11 items-center gap-1.5 rounded-full bg-brand-lilac px-4 text-sm font-bold text-brand-navy ${focusRing}`}
+                >
+                  {filters[key]}
+                  <X size={15} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="mt-4 flex items-center justify-between gap-4 md:mt-6">
           <p className="text-[15px] font-medium text-brand-slate">
             {loaded ? `Showing ${results.length} ${results.length === 1 ? 'opportunity' : 'opportunities'}` : ' '}
           </p>
           {hasActiveFilter && (
             <button
               type="button"
-              onClick={() => updateParams(Object.fromEntries(FILTERS.map(({ param }) => [param, null])))}
+              onClick={clearFilters}
               className={`rounded text-[15px] font-semibold text-brand-rust hover:underline ${focusRing}`}
             >
               Clear filters
@@ -273,7 +317,7 @@ export default function FindOpportunities() {
         ) : results.length === 0 ? (
           <p className={statusText}>No opportunities match. Try clearing a filter.</p>
         ) : (
-          <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3.5 grid grid-cols-1 gap-3 md:mt-5 md:grid-cols-2 md:gap-4 web:grid-cols-3">
             {results.map((job) => (
               <OpportunityCard
                 key={job.id}
@@ -285,6 +329,37 @@ export default function FindOpportunities() {
           </ul>
         )}
       </div>
+
+      {sheetOpen && (
+        <BottomSheet
+          brand
+          title="Filters"
+          onClose={() => setSheetOpen(false)}
+          footer={
+            <div className="flex gap-3">
+              <button type="button" onClick={clearFilters} className={`${outlinePill} h-12`}>
+                Clear all
+              </button>
+              <button type="button" onClick={() => setSheetOpen(false)} className={`${btnNavy} min-w-0 flex-1 px-3`}>
+                Show {results.length} {results.length === 1 ? 'opportunity' : 'opportunities'}
+              </button>
+            </div>
+          }
+        >
+          {/* Each tap filters the list straight away, so the button can say how many match. */}
+          <div className="space-y-5">
+            {FILTERS.map(({ key, param, label, options }) => (
+              <FilterGroup
+                key={key}
+                label={label}
+                options={options}
+                value={filters[key]}
+                onSelect={(option) => updateParams({ [param]: option })}
+              />
+            ))}
+          </div>
+        </BottomSheet>
+      )}
 
       {/* Not restyled yet: keeps the app's system font and colours inside the brand page. */}
       {trackedJob && (

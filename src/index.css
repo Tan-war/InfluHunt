@@ -20,3 +20,30 @@ html.sticky-page,
 html.sticky-page body {
   overflow-x: clip;
 }
+
+/* Phones and tablets: every page clips, so the top bar stays in view while scrolling. */
+@media (max-width: 1199px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+/* Height of the phone tab bar, including the iPhone home-bar area. */
+:root {
+  --tab-bar: calc(60px + env(safe-area-inset-bottom, 0px));
+}
+
+@layer utilities {
+  /* Bottom padding for bars pinned to the bottom of a phone screen: clears the iPhone home bar. */
+  .pb-safe {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  /* One line of pills that scrolls sideways, edge to edge, on phones. */
+  .pill-scroll {
+    scrollbar-width: none;
+  }
+  .pill-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}

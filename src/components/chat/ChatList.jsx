@@ -89,7 +89,7 @@ export default function ChatList({ activeId }) {
     body = <p className={emptyLine}>{needle ? `No chats match "${query.trim()}".` : "You're all caught up."}</p>
   } else {
     body = (
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col max-md:divide-y max-md:divide-brand-border md:gap-1">
         {shown.map((c) => {
           const unread = c.unread_count > 0
           const partner = chatPartner(c)
@@ -100,14 +100,14 @@ export default function ChatList({ activeId }) {
               <Link
                 to={`/chat/${c.id}${keep}`}
                 aria-current={open ? 'page' : undefined}
-                className={`-mx-3 flex items-center gap-3 rounded-2xl border-l-[3px] px-3 py-3.5 transition-colors duration-200 ease-in-out ${focusRing} ${
+                className={`-mx-3 flex items-center gap-3 border-l-[3px] px-3 py-3.5 md:rounded-2xl transition-colors duration-200 ease-in-out ${focusRing} ${
                   open ? 'border-brand-orange bg-brand-lilac' : 'border-transparent hover:bg-brand-bg'
                 }`}
               >
                 <BrandAvatar url={partner.avatarUrl} name={partner.name} id={c.other_id} size={52} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 truncate text-lg font-extrabold leading-snug">{partner.name}</span>
+                    <span className="min-w-0 truncate text-[17px] font-extrabold leading-snug md:text-[18px]">{partner.name}</span>
                     <span className="shrink-0 whitespace-nowrap text-sm font-medium text-brand-slate">
                       {formatListTime(c.last_message_at)}
                     </span>
@@ -141,7 +141,7 @@ export default function ChatList({ activeId }) {
   }
 
   return (
-    <div className="px-5 pb-5 pt-6">
+    <div className="pt-3.5 md:px-5 md:pb-5 md:pt-6">
       <label className="relative block">
         <span className="sr-only">Search people or jobs</span>
         <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brand-slate" aria-hidden="true" />
@@ -150,18 +150,18 @@ export default function ChatList({ activeId }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search people or jobs"
-          className={`${brandInput(false)} pl-11`}
+          className={`${brandInput(false)} pl-11 md:max-web:pl-10 md:max-web:pr-2 md:max-web:text-[15px]`}
         />
       </label>
-      <div role="tablist" aria-label="Show" className="mt-4 flex flex-wrap gap-2">
-        <button type="button" role="tab" aria-selected={!unreadOnly} onClick={() => setFilter(false)} className={`${tabPill(!unreadOnly)} h-10`}>
+      <div role="tablist" aria-label="Show" className="mt-3 flex flex-wrap gap-2 md:mt-4">
+        <button type="button" role="tab" aria-selected={!unreadOnly} onClick={() => setFilter(false)} className={tabPill(!unreadOnly)}>
           All
         </button>
-        <button type="button" role="tab" aria-selected={unreadOnly} onClick={() => setFilter(true)} className={`${tabPill(unreadOnly)} h-10`}>
+        <button type="button" role="tab" aria-selected={unreadOnly} onClick={() => setFilter(true)} className={tabPill(unreadOnly)}>
           Unread{unreadCount > 0 ? ` · ${unreadCount}` : ''}
         </button>
       </div>
-      <div className="mb-3 mt-4 border-t border-brand-border" />
+      <div className="mt-3.5 border-t border-brand-border max-md:-mx-4 md:mb-3 md:mt-4" />
       {body}
     </div>
   )

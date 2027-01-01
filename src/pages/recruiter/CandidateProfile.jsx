@@ -23,12 +23,15 @@ import { messagePath } from '../../lib/chat/chatService.js'
 import { track } from '../../lib/analytics.js'
 
 const linkOut = { target: '_blank', rel: 'noopener noreferrer nofollow' }
-const column = 'mx-auto w-full max-w-[1024px] px-6 pb-20 pt-10'
-const cardPad = `${card} p-6 sm:px-9 sm:py-8`
-const cardTitle = 'text-[22px] font-extrabold leading-tight tracking-[-0.01em]'
-const asideTitle = 'text-[19px] font-extrabold leading-tight'
+const column = 'mx-auto w-full max-w-[1024px] px-4 pb-28 pt-5 md:px-6 md:pb-20 md:pt-10'
+const cardPad = `${card} p-4 md:p-6 web:px-9 web:py-8`
+const cardTitle = 'text-lg md:text-[22px] font-extrabold leading-tight tracking-[-0.01em]'
+const asideTitle = 'text-lg md:text-[19px] font-extrabold leading-tight'
 const groupLabel = 'text-[13px] font-bold text-brand-slate'
 const smallChip = `${chip} h-[30px] whitespace-nowrap bg-brand-bg text-sm font-bold text-brand-navy`
+
+// Not a fit and Undo: outlined buttons on phones, quiet text from 768px.
+const quietAction = `${textButton} h-11 rounded-full border border-brand-border text-[15px] md:h-auto md:rounded md:border-0 md:text-base`
 
 // Applicants for <job> / Messages / Notifications / Find talent: one link, from where the
 // recruiter came from.
@@ -76,27 +79,31 @@ function ApplicationRow({ app, highlighted, rowRef, onChange }) {
   return (
     <li
       ref={rowRef}
-      className={`flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 ${
+      className={`flex flex-col gap-3 py-5 md:flex-row md:items-center md:justify-between md:gap-6 ${
         highlighted ? '-mx-3 rounded-xl bg-brand-lilac/50 px-3' : ''
       }`}
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate text-lg font-extrabold leading-snug">{app.jobs?.title ?? 'Your job'}</p>
+        <div className="flex items-start justify-between gap-3">
+          <p className="min-w-0 truncate text-base font-extrabold leading-snug md:text-[18px]">{app.jobs?.title ?? 'Your job'}</p>
+          <span className={`${chipInfo.className} md:hidden`}>{chipInfo.label}</span>
+        </div>
         <p className="mt-0.5 text-[15px] font-medium leading-normal text-brand-slate">Applied {formatDate(app.created_at)}</p>
         {app.pitch && <p className="mt-1.5 text-[15px] italic leading-normal text-brand-slate">“{app.pitch}”</p>}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-6">
-        <span className={chipInfo.className}>{chipInfo.label}</span>
+      {/* Phones: full-size buttons under the job, its status beside the title. */}
+      <div className={`grid shrink-0 gap-2 md:flex md:flex-wrap md:items-center md:gap-6 ${decided ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        <span className={`${chipInfo.className} max-md:hidden`}>{chipInfo.label}</span>
         {decided ? (
-          <button type="button" onClick={() => onChange(app, 'viewed')} className={`${textButton} text-base`}>
+          <button type="button" onClick={() => onChange(app, 'viewed')} className={quietAction}>
             Undo
           </button>
         ) : (
           <>
-            <button type="button" onClick={() => onChange(app, 'not_selected')} className={`${textButton} text-base`}>
+            <button type="button" onClick={() => onChange(app, 'not_selected')} className={quietAction}>
               Not a fit
             </button>
-            <button type="button" onClick={() => onChange(app, 'shortlisted')} className={`${btnNavy} h-11`}>
+            <button type="button" onClick={() => onChange(app, 'shortlisted')} className={`${btnNavy} max-md:h-11 text-[15px] md:text-base`}>
               Shortlist
             </button>
           </>
@@ -201,7 +208,7 @@ export default function CandidateProfile() {
     return (
       <div className={pageRoot}>
         <div className={column}>
-          {back}
+          <div className="max-md:hidden">{back}</div>
           <div className={`${emptyCard} mt-6`}>
             <h1 className="text-[22px] font-extrabold leading-tight">This profile isn't available</h1>
           </div>
@@ -222,7 +229,7 @@ export default function CandidateProfile() {
   const lookingForEmpty = !candidate.experience_level && jobTypes.length === 0 && platforms.length === 0
 
   const aside = (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 md:gap-5 lg:gap-6">
       <section className={cardPad}>
         <h2 className={asideTitle}>What they're looking for</h2>
         {lookingForEmpty ? (
@@ -270,7 +277,7 @@ export default function CandidateProfile() {
         </div>
       </section>
 
-      <div className="flex gap-3 rounded-[20px] bg-brand-border/60 px-6 py-5">
+      <div className="flex gap-3 rounded-[20px] bg-brand-border/60 px-4 py-4 md:px-6 md:py-5">
         <Lock size={18} className="mt-0.5 shrink-0 text-brand-slate" aria-hidden="true" />
         <p className="min-w-0 text-[15px] font-medium leading-normal text-brand-slate">
           Email and phone number stay private. Use Message to get in touch.
@@ -282,19 +289,19 @@ export default function CandidateProfile() {
   return (
     <div className={pageRoot}>
       <div className={column}>
-        <div className="min-w-0">{back}</div>
+        <div className="min-w-0 max-md:hidden">{back}</div>
 
         {/* Header card */}
-        <section className={`${card} relative mt-6 overflow-hidden p-6 sm:px-9 sm:py-8`}>
+        <section className={`${card} relative overflow-hidden p-4 pt-5 md:mt-6 md:p-6 web:px-9 web:py-8`}>
           <div className="absolute inset-x-0 top-0 h-1 bg-brand-orange" aria-hidden="true" />
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
-            <div className="flex min-w-0 flex-1 items-center gap-5 sm:gap-7">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center md:gap-7">
+            <div className="flex min-w-0 flex-1 items-center gap-4 md:gap-7">
               <BrandAvatar
                 url={candidate.avatar_url}
                 name={name}
                 id={userId}
                 size={112}
-                className="hidden sm:flex"
+                className="hidden md:flex"
                 colour="bg-brand-lilac"
               />
               <BrandAvatar
@@ -302,25 +309,25 @@ export default function CandidateProfile() {
                 name={name}
                 id={userId}
                 size={72}
-                className="sm:hidden"
+                className="md:hidden"
                 colour="bg-brand-lilac"
               />
               <div className="min-w-0 flex-1">
-                <h1 className="break-words text-[30px] font-extrabold leading-[1.15] tracking-[-0.025em] sm:text-[40px] sm:leading-[1.1]">
+                <h1 className="break-words text-[22px] font-extrabold leading-[1.15] tracking-[-0.025em] md:text-[32px] web:text-[40px] web:leading-[1.1]">
                   {name}
                   {candidate.is_just_starting && (
                     <span
-                      className={`${chip} ml-3 whitespace-nowrap bg-brand-peach/40 align-middle font-bold tracking-normal text-brand-rust`}
+                      className={`${chip} max-web:mt-1.5 max-web:flex max-web:w-fit web:ml-3 whitespace-nowrap bg-brand-peach/40 align-middle font-bold tracking-normal text-brand-rust`}
                     >
                       New creator
                     </span>
                   )}
                 </h1>
                 {creatorType && (
-                  <p className="mt-2 text-[17px] font-semibold leading-snug text-brand-slate">{creatorType}</p>
+                  <p className="mt-1 text-[15px] font-semibold md:mt-2 md:text-[17px] leading-snug text-brand-slate">{creatorType}</p>
                 )}
                 {placeLine && (
-                  <p className="mt-1.5 flex items-center gap-1.5 text-base font-medium leading-snug text-brand-slate">
+                  <p className="mt-1 flex items-center gap-1.5 text-[15px] md:mt-1.5 md:text-[16px] font-medium leading-snug text-brand-slate">
                     <MapPin size={16} className="shrink-0" aria-hidden="true" />
                     <span className="min-w-0">{placeLine}</span>
                   </p>
@@ -329,7 +336,7 @@ export default function CandidateProfile() {
             </div>
             <Link
               to={messagePath(userId, applicationRow?.job_id)}
-              className={`${btnNavy} w-full gap-2 sm:w-auto sm:shrink-0`}
+              className={`${btnNavy} shrink-0 gap-2 max-md:hidden`}
             >
               <MessageCircle size={18} aria-hidden="true" />
               Message {firstName(name)}
@@ -338,24 +345,24 @@ export default function CandidateProfile() {
         </section>
 
         {/* Main column, then the aside on the right (below Skills on smaller screens). */}
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
+        <div className="mt-3 grid grid-cols-1 gap-3 md:mt-5 md:gap-5 lg:mt-6 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="flex min-w-0 flex-col gap-3 md:gap-5 lg:gap-6 lg:col-start-1 lg:row-start-1">
             {candidate.bio && (
               <section className={cardPad}>
                 <h2 className={cardTitle}>Short bio</h2>
-                <p className="mt-4 whitespace-pre-line break-words text-[17px] font-medium leading-[1.6]">{candidate.bio}</p>
+                <p className="mt-3 whitespace-pre-line break-words text-base md:mt-4 md:text-[17px] font-medium leading-[1.6]">{candidate.bio}</p>
               </section>
             )}
 
             {candidate.is_just_starting ? (
-              <section className="rounded-[20px] bg-brand-lilac p-6 sm:px-9 sm:py-8">
+              <section className="rounded-[20px] bg-brand-lilac p-4 md:p-6 web:px-9 web:py-8">
                 <h2 className={`${cardTitle} flex items-start gap-2.5`}>
                   <Lightbulb size={22} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <span className="min-w-0">What they'd like to try first</span>
                 </h2>
                 <p className="mt-2 text-sm font-bold leading-normal text-brand-slate">Just starting out, so no past work yet.</p>
                 {candidate.starting_note && (
-                  <p className="mt-4 whitespace-pre-line break-words text-[19px] font-semibold leading-normal">
+                  <p className="mt-3 whitespace-pre-line break-words text-[17px] md:mt-4 md:text-[19px] font-semibold leading-normal">
                     “{candidate.starting_note}”
                   </p>
                 )}
@@ -420,6 +427,14 @@ export default function CandidateProfile() {
             </section>
           )}
         </div>
+      </div>
+
+      {/* Phones: Message stays at the bottom of the screen. */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-brand-border bg-white px-4 pb-safe pt-3 md:hidden">
+        <Link to={messagePath(userId, applicationRow?.job_id)} className={`${btnNavy} w-full gap-2`}>
+          <MessageCircle size={18} aria-hidden="true" />
+          Message {firstName(name)}
+        </Link>
       </div>
 
       <div className="font-sans text-ink">

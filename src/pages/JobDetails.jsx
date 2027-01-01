@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, Flag } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Flag } from 'lucide-react'
 import ApplicationTracker from '../components/ApplicationTracker.jsx'
 import CreatorChatLink from '../components/chat/CreatorChatLink.jsx'
 import Modal from '../components/Modal.jsx'
 import Spinner from '../components/Spinner.jsx'
 import ReportListingModal from '../components/ReportListingModal.jsx'
 import { btnPrimary, btnText, inputClass } from '../components/ui.js'
-import { focusRing } from '../components/brand/brandStyles.js'
+import { btnNavy, emptyIcon, focusRing } from '../components/brand/brandStyles.js'
 import { Counter } from '../components/ProfileForm.jsx'
 import { formatDaysAgo, formatDeadline } from '../lib/format.js'
 import { fetchJob, formatJobLocation, formatJobPay, isJobOpen, jobTypeLabel } from '../lib/jobs.js'
@@ -16,20 +16,20 @@ import { useAuth } from '../lib/auth.jsx'
 import { loginPath } from '../lib/redirect.js'
 
 // Brand look, shared with the landing page and Find opportunities.
-const column = 'mx-auto w-full max-w-[744px] px-6'
+const column = 'mx-auto w-full max-w-[744px] px-4 md:px-6'
 const pageRoot = 'min-h-screen bg-brand-bg font-brand text-brand-navy'
 const backLinkClass = `inline-flex items-center gap-1.5 rounded text-base font-bold text-brand-rust hover:underline ${focusRing}`
-const bodyText = 'text-[17px] font-medium leading-[28px] text-brand-navy md:text-lg md:leading-[30px]'
+const bodyText = 'text-base font-medium leading-[27px] text-brand-navy md:text-[17px] md:leading-[28px] web:text-lg web:leading-[30px]'
 const bulletList = `list-disc space-y-2 pl-[22px] marker:text-brand-navy ${bodyText}`
 // The apply pop-up's send button in brand navy (the rest of the pop-up isn't restyled yet).
 const btnSend = `${btnPrimary.replace('bg-accent', 'bg-brand-navy')} ${focusRing}`
-const barButton = `inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-6 text-base font-extrabold transition-opacity duration-200 ease-in-out hover:opacity-90 disabled:cursor-default disabled:opacity-50 sm:h-[52px] sm:px-10 sm:text-lg ${focusRing}`
+const barButton = `inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-6 text-base font-extrabold transition-opacity duration-200 ease-in-out hover:opacity-90 disabled:cursor-default disabled:opacity-50 md:h-[52px] md:px-10 md:text-lg ${focusRing}`
 
 function Section({ title, children }) {
   return (
-    <section className="border-t border-brand-border py-8 md:py-10">
-      <h2 className="text-xl font-extrabold tracking-[-0.015em] text-brand-navy md:text-[22px]">{title}</h2>
-      <div className="mt-4">{children}</div>
+    <section className="border-t border-brand-border py-6 md:py-8 web:py-10">
+      <h2 className="text-[18px] font-extrabold tracking-[-0.015em] text-brand-navy md:text-[22px] md:leading-7">{title}</h2>
+      <div className="mt-3 md:mt-4">{children}</div>
     </section>
   )
 }
@@ -135,11 +135,17 @@ export default function JobDetails() {
   if (!job) {
     return (
       <div className={pageRoot}>
-        <div className={`${column} pt-12`}>
-          <h1 className="text-[38px] font-extrabold leading-[1.1] tracking-[-0.035em] text-brand-navy">
+        <div className={`${column} pt-24 max-web:text-center web:pt-12`}>
+          <span className={`${emptyIcon} mb-5 web:hidden`}>
+            <BriefcaseBusiness size={26} aria-hidden="true" />
+          </span>
+          <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.035em] text-brand-navy max-web:mx-auto max-web:max-w-[420px] md:text-[32px] web:text-[38px]">
             This opportunity is no longer available
           </h1>
-          <Link to="/find" className={`mt-5 ${backLinkClass}`}>
+          <Link to="/find" className={`${btnNavy} mt-6 web:hidden`}>
+            Back to opportunities
+          </Link>
+          <Link to="/find" className={`mt-5 ${backLinkClass} max-web:hidden`}>
             <ArrowLeft size={16} aria-hidden="true" />
             Back to opportunities
           </Link>
@@ -202,13 +208,13 @@ export default function JobDetails() {
 
   return (
     <div className={pageRoot}>
-      <div className={`${column} pb-[140px] pt-10`}>
-        <Link to="/find" onClick={backToOpportunities} className={backLinkClass}>
+      <div className={`${column} pb-[120px] pt-5 md:pb-[140px] md:pt-10`}>
+        <Link to="/find" onClick={backToOpportunities} className={`${backLinkClass} max-md:hidden`}>
           <ArrowLeft size={16} aria-hidden="true" />
           Back to opportunities
         </Link>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3 md:mt-8 md:flex-wrap">
           {/* Who's hiring: taps through to their public recruiter profile. */}
           <Link to={`/recruiters/${job.recruiter_id}`} className={`group flex min-w-0 items-center rounded-xl ${focusRing}`}>
             {job.logo_url ? (
@@ -221,11 +227,16 @@ export default function JobDetails() {
                 {job.brand_name.charAt(0).toUpperCase()}
               </span>
             )}
-            <span className="ml-3.5 truncate text-xl font-extrabold tracking-[-0.01em] text-brand-navy group-hover:underline">
-              {job.brand_name}
+            <span className="ml-3 min-w-0 md:ml-3.5">
+              <span className="block truncate text-base font-extrabold tracking-[-0.01em] text-brand-navy group-hover:underline md:text-xl">
+                {job.brand_name}
+              </span>
+              {job.platforms[0] && (
+                <span className="block truncate text-[13px] font-medium text-brand-slate md:hidden">{job.platforms[0]}</span>
+              )}
             </span>
             {job.platforms[0] && (
-              <span className="ml-3 inline-flex h-[26px] shrink-0 items-center rounded-full bg-brand-lilac px-3 text-[13px] font-semibold text-brand-navy">
+              <span className="ml-3 inline-flex max-md:hidden h-[26px] shrink-0 items-center rounded-full bg-brand-lilac px-3 text-[13px] font-semibold text-brand-navy">
                 {job.platforms[0]}
               </span>
             )}
@@ -234,17 +245,17 @@ export default function JobDetails() {
             href={job.primary_link}
             target="_blank"
             rel="noopener noreferrer"
-            className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-brand-navy px-5 text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white ${focusRing}`}
+            className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-brand-navy px-4 text-[15px] font-bold md:px-5 md:text-base text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white ${focusRing}`}
           >
             Visit channel
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>
 
-        <h1 className="mt-5 text-[38px] font-extrabold leading-[1.05] tracking-[-0.035em] text-brand-navy md:text-[56px]">
+        <h1 className="mt-5 break-words text-[28px] font-extrabold leading-[1.1] tracking-[-0.035em] text-brand-navy md:text-[42px] md:leading-[1.05] web:text-[56px]">
           {job.title}
         </h1>
-        <p className="mt-4 text-[17px] font-medium text-brand-slate">
+        <p className="mt-2.5 text-[16px] font-medium md:mt-4 md:text-[17px] text-brand-slate">
           {metaItems.map(([label, value], i) => (
             <span key={label}>
               {i > 0 && ' · '}
@@ -253,7 +264,7 @@ export default function JobDetails() {
             </span>
           ))}
         </p>
-        <p className="mt-2 pb-10 text-sm font-medium text-brand-slate">
+        <p className="mt-2 pb-6 text-sm md:pb-8 web:pb-10 font-medium text-brand-slate">
           Posted {formatDaysAgo(job.created_at)} ·{' '}
           {open ? `Apply by ${formatDeadline(job.apply_by)}` : 'Applications closed'}
         </p>
@@ -300,7 +311,7 @@ export default function JobDetails() {
 
         {/* No contact email here: creators' emails aren't shown publicly (PRD), so applying stays on InfluHunt. */}
         <Section title="How applying works">
-          <p className="rounded-card bg-brand-lilac px-6 py-5 text-base font-medium leading-[26px] text-brand-navy">
+          <p className="rounded-card bg-brand-lilac px-4 py-4 text-[15px] font-medium leading-6 md:px-6 md:py-5 md:text-base md:leading-[26px] text-brand-navy">
             Your profile and your one-line note go straight to {job.brand_name}. If it's a fit, they'll get in touch
             through InfluHunt. Your profile is only shared with creators you apply to.
           </p>
@@ -319,10 +330,12 @@ export default function JobDetails() {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-brand-border bg-white">
-        <div className="mx-auto flex w-full max-w-[744px] items-center justify-between gap-4 px-5 py-3.5 sm:px-6 sm:py-[18px]">
+        <div className="mx-auto flex w-full max-w-[744px] items-center justify-between gap-4 px-4 pb-safe pt-3 md:px-6 md:py-[18px]">
           <div className="min-w-0">
-            <p className="truncate text-[17px] font-extrabold text-brand-navy">{job.title}</p>
-            <p className="truncate text-[15px] font-medium text-brand-slate">
+            <p className="truncate text-base font-extrabold text-brand-navy md:hidden">{formatJobPay(job)}</p>
+            <p className="truncate text-[13px] font-medium text-brand-slate md:hidden">{jobTypeLabel(job.job_type)}</p>
+            <p className="truncate text-[17px] font-extrabold text-brand-navy max-md:hidden">{job.title}</p>
+            <p className="truncate text-[15px] font-medium text-brand-slate max-md:hidden">
               {job.brand_name} · {formatJobPay(job)}
             </p>
           </div>
@@ -351,7 +364,7 @@ export default function JobDetails() {
           <Modal title="Application sent" onClose={() => setModal(null)}>
             <p className="text-muted">The recruiter will reach out if they are interested.</p>
             <div className="mt-6 flex justify-end">
-              <button type="button" onClick={() => backToOpportunities()} className={`${btnPrimary} w-full sm:w-auto`}>
+              <button type="button" onClick={() => backToOpportunities()} className={`${btnPrimary} w-full md:w-auto`}>
                 Back to opportunities
               </button>
             </div>
@@ -375,7 +388,7 @@ export default function JobDetails() {
               <Counter length={pitch.length} max={MAX_PITCH} />
               <p className="mt-2 text-[13px] text-muted">The creator sees your profile with this line.</p>
               {applyError && <p className="mt-3 text-sm text-red-600">{applyError}</p>}
-              <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <div className="mt-6 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
                 <button type="button" onClick={() => setModal(null)} className={btnText}>
                   Cancel
                 </button>
