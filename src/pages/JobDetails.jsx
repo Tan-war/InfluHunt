@@ -228,12 +228,12 @@ export default function JobDetails() {
                 {job.brand_name}
               </span>
               {job.platforms[0] && (
-                <span className="block truncate text-[13px] font-medium text-brand-slate md:hidden">{job.platforms[0]}</span>
+                <span className="block truncate text-[13px] font-medium text-brand-slate md:hidden">{job.platforms.join(' · ')}</span>
               )}
             </span>
             {job.platforms[0] && (
-              <span className="ml-3 inline-flex max-md:hidden h-[26px] shrink-0 items-center rounded-full bg-brand-lilac px-3 text-[13px] font-semibold text-brand-navy">
-                {job.platforms[0]}
+              <span className="ml-3 inline-flex max-md:hidden h-[26px] min-w-0 items-center rounded-full bg-brand-lilac px-3 text-[13px] font-semibold text-brand-navy">
+                <span className="truncate">{job.platforms.join(' · ')}</span>
               </span>
             )}
           </Link>

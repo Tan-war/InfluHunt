@@ -88,11 +88,9 @@ function OpportunityCard({ job, applied, onViewApplication }) {
     <li className="flex flex-col overflow-hidden rounded-card border border-brand-border bg-white transition duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(23,20,46,0.08)]">
       <div className="flex h-[52px] items-center justify-between gap-3 bg-brand-peach px-4 max-md:h-11 md:px-5">
         <span className="min-w-0 truncate text-[15px] font-extrabold text-brand-navy">{job.brand_name}</span>
-        {job.platforms[0] && (
-          <span className="inline-flex h-6 max-w-[55%] shrink-0 items-center rounded-full bg-white px-2.5 text-[13px] font-semibold text-brand-navy">
-            <span className="truncate">{job.platforms[0]}</span>
-          </span>
-        )}
+        <span className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full bg-white px-2.5 text-[13px] font-semibold text-brand-navy">
+          {jobTypeLabel(job.job_type)}
+        </span>
       </div>
 
       <div className="flex flex-1 flex-col p-4 md:p-5">
@@ -100,7 +98,6 @@ function OpportunityCard({ job, applied, onViewApplication }) {
         {job.niche && <p className="mt-2 text-[15px] font-medium text-brand-slate">{job.niche}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           <span className={cardChip}><span className="truncate">{formatJobLocation(job)}</span></span>
-          <span className={cardChip}>{jobTypeLabel(job.job_type)}</span>
         </div>
 
         <div className="mt-auto">
