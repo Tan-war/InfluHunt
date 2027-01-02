@@ -241,7 +241,7 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <Link to={loginPath('/', 'join')} className={`${btnOrange} shrink-0 text-[17px] max-md:h-[52px]`}>
+            <Link to={loginPath('/recruiter/onboarding', 'recruiter')} className={`${btnOrange} shrink-0 text-[17px] max-md:h-[52px]`}>
               Join InfluHunt
             </Link>
           </div>
