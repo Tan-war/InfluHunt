@@ -115,10 +115,11 @@ function OpportunityCard({ job, applied, onViewApplication }) {
                 </>
               )}
             </p>
+            {/* Outlined: it repeats on every card, so the header's Sign up stays the one solid button. */}
             <Link
               to={`/jobs/${job.id}`}
               state={{ fromList: true }}
-              className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand-navy px-5 text-[15px] font-bold text-white max-[359px]:px-4 md:px-[22px] md:text-base transition-opacity duration-200 ease-in-out hover:opacity-90 ${focusRing}`}
+              className={`${outlinePill} max-md:text-[15px] max-[359px]:px-4`}
             >
               View details
             </Link>
