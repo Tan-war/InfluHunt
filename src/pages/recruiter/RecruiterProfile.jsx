@@ -19,11 +19,22 @@ export default function RecruiterProfile({ onboarding = false }) {
   // and put the name back in its text box.
   const savedPlatforms = recruiterProfile?.platforms ?? []
   const typedPlatform = savedPlatforms.find((p) => !PLATFORMS.includes(p))
+  // Links are saved by platform name; a typed platform's link goes back under "Other".
+  // Profiles saved before per-platform links have only primary_link: it goes under their
+  // first platform.
+  const savedLinks = recruiterProfile?.platform_links ?? {}
+  const links = {}
+  for (const p of savedPlatforms) {
+    const key = p === typedPlatform ? 'Other' : p
+    if (savedLinks[p]) links[key] = savedLinks[p]
+  }
+  if (Object.keys(savedLinks).length === 0 && savedPlatforms[0] && recruiterProfile?.primary_link) {
+    links[savedPlatforms[0] === typedPlatform ? 'Other' : savedPlatforms[0]] = recruiterProfile.primary_link
+  }
   // Google's name and photo fill in until they've saved their own.
   const [initial] = useState(() => ({
     displayName: recruiterProfile?.display_name || meta.full_name || meta.name || '',
     brandName: recruiterProfile?.brand_name ?? '',
-    primaryLink: recruiterProfile?.primary_link ?? '',
     logoUrl: recruiterProfile?.logo_url || meta.avatar_url || meta.picture || '',
     niche: recruiterProfile?.niche ?? '',
     platforms: [
@@ -31,6 +42,7 @@ export default function RecruiterProfile({ onboarding = false }) {
       ...(typedPlatform ? ['Other'] : []),
     ],
     otherPlatform: typedPlatform ?? '',
+    links,
     bio: recruiterProfile?.bio ?? '',
     city: recruiterProfile?.city ?? '',
     audienceSize: recruiterProfile?.audience_size ? String(recruiterProfile.audience_size) : '',
