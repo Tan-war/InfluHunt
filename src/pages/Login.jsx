@@ -6,10 +6,11 @@ import { Logo, LogoMark } from '../components/brand/Logo.jsx'
 import { focusRing, pageRoot } from '../components/brand/brandStyles.js'
 import { useAuth } from '../lib/auth.jsx'
 import { loginPath, safeNext } from '../lib/redirect.js'
-import { isRole, routeAfterSignIn } from '../lib/roles.js'
+import { isIntent, routeAfterSignIn } from '../lib/roles.js'
 import { track } from '../lib/analytics.js'
 
-// The three versions of the page: signing up to find gigs, signing up to hire, or logging in.
+// The versions of the page: signing up to find gigs, signing up to hire, signing up without
+// having said which (Join InfluHunt, Sign up), or logging in.
 const COPY = {
   applicant: {
     headline: 'Land opportunities with creators you love.',
@@ -33,6 +34,18 @@ const COPY = {
     title: 'Join InfluHunt',
     subtext: 'One tap with Google. No passwords to remember.',
     choice: 'Hire creators',
+    documentTitle: 'Join InfluHunt',
+  },
+  join: {
+    headline: 'Where influencers grow together.',
+    bullets: [
+      'Apply to real gigs from creators you watch',
+      'Hire editors, writers and designers for your channel',
+      'Chat directly. Your email and phone stay private',
+    ],
+    title: 'Join InfluHunt',
+    subtext: "It's free. Sign up with Google, then tell us if you want to find gigs or hire creators.",
+    choice: null,
     documentTitle: 'Join InfluHunt',
   },
   login: {
@@ -84,7 +97,8 @@ export default function Login() {
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
   // From "Post an Opportunity" (recruiter) or Apply (applicant): the role a new account gets.
-  const intent = isRole(params.get('intent')) ? params.get('intent') : null
+  // 'join' gives none, so /welcome asks.
+  const intent = isIntent(params.get('intent')) ? params.get('intent') : null
   // "Log in" sets this state, so a next like /recruiter/jobs doesn't bring the sign-up version back.
   const { state } = useLocation()
   const version = state?.logIn ? 'login' : versionFor(intent, next)
@@ -250,7 +264,7 @@ export default function Login() {
           <p className="border-t border-brand-border pt-5 text-center text-sm text-brand-slate">
             {version === 'login' ? 'New to InfluHunt?' : 'Already on InfluHunt?'}{' '}
             {version === 'login' ? (
-              <Link to="/" className={`${linkClass} font-extrabold`}>
+              <Link to={loginPath(next, 'join')} className={`${linkClass} font-extrabold`}>
                 Sign up
               </Link>
             ) : (

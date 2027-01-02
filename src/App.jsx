@@ -102,7 +102,7 @@ export default function App() {
           <>
             {backBar && <BackBar {...backBar} />}
             <div className={backBar ? 'hidden md:contents' : 'contents'}>
-              <BrandNav ctaLabel="Sign up" ctaTo={loginPath(pathname)} />
+              <BrandNav ctaLabel="Sign up" ctaTo={loginPath(pathname, 'join')} />
             </div>
           </>
         )
