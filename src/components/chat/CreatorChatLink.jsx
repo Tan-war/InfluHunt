@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { btnPrimary } from '../ui.js'
+import { btnNavy } from '../brand/brandStyles.js'
 import { findConversationWith } from '../../lib/chat/chatService.js'
 
 // For an applicant's application pop-up: "Open chat" when this creator has messaged them,
@@ -21,13 +21,11 @@ export default function CreatorChatLink({ recruiterId, status }) {
   if (conversation === undefined) return null
   if (conversation) {
     return (
-      <div className="mt-6 flex justify-center">
-        <Link to={`/chat/${conversation.id}`} className={`${btnPrimary} w-full md:w-auto`}>
-          Open chat
-        </Link>
-      </div>
+      <Link to={`/chat/${conversation.id}`} className={`${btnNavy} mt-6 w-full`}>
+        Open chat
+      </Link>
     )
   }
   if (status === 'not_selected') return null
-  return <p className="mt-4 text-center text-sm text-muted">The creator will message you here if they'd like to talk.</p>
+  return <p className="mt-4 text-center text-sm font-medium text-brand-slate">The creator will message you here if they'd like to talk.</p>
 }

@@ -12,7 +12,7 @@ import { formatDaysAgo } from '../lib/format.js'
 // Brand look; pageRoot, card, backLinkClass, outlinePill and the empty card are shared (brandStyles.js).
 const column = 'mx-auto w-full max-w-[864px] px-4 md:px-6'
 const headerChip =
-  'inline-flex h-[30px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-brand-navy'
+  'inline-flex h-[30px] max-w-full items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-brand-navy'
 const filterPill = (active) =>
   `inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors duration-200 ease-in-out md:h-9 ${focusRing} ${
     active ? 'border-brand-navy bg-brand-navy text-white' : 'border-brand-border bg-white text-brand-navy hover:border-brand-navy'
@@ -53,8 +53,8 @@ function GigCard({ job }) {
           {type} · {formatJobPay(job)}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-[26px] items-center whitespace-nowrap rounded-full bg-brand-lilac px-2.5 text-[13px] font-bold text-brand-navy">
-            {formatJobLocation(job)}
+          <span className="inline-flex h-[26px] max-w-full items-center whitespace-nowrap rounded-full bg-brand-lilac px-2.5 text-[13px] font-bold text-brand-navy">
+            <span className="truncate">{formatJobLocation(job)}</span>
           </span>
           <span className="text-[13px] font-medium text-brand-slate">Posted {formatDaysAgo(job.created_at)}</span>
         </div>
@@ -120,47 +120,48 @@ export default function RecruiterPublicProfile() {
 
         <section className={`${card} p-4 md:mt-7 md:p-8`}>
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-5">
-            <div className="flex min-w-0 flex-1 items-center gap-4 max-md:items-start md:gap-5">
+            {/* Phones: the tags start under the photo and use the card's full width. */}
+            <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 md:items-center md:gap-x-5">
               {recruiter.logo_url ? (
                 <img
                   src={recruiter.logo_url}
                   alt=""
-                  className="h-16 w-16 shrink-0 rounded-full object-cover md:h-[88px] md:w-[88px]"
+                  className="h-16 w-16 shrink-0 rounded-full object-cover md:row-span-2 md:h-[88px] md:w-[88px]"
                 />
               ) : (
                 <span
                   aria-hidden="true"
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-peach text-[28px] font-extrabold text-brand-navy md:h-[88px] md:w-[88px] md:text-4xl"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full md:row-span-2 bg-brand-peach text-[28px] font-extrabold text-brand-navy md:h-[88px] md:w-[88px] md:text-4xl"
                 >
                   {recruiter.brand_name.charAt(0).toUpperCase()}
                 </span>
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 md:self-end">
                 <h1 className="break-words text-2xl font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy md:text-[36px] web:leading-10">
                   {recruiter.brand_name}
                 </h1>
                 <p className="mt-1.5 text-base font-medium text-brand-slate">by {recruiter.display_name}</p>
-                {(recruiter.niche || platforms.length > 0 || recruiter.city) && (
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {recruiter.niche && <li className={`${headerChip} bg-brand-lilac`}>{recruiter.niche}</li>}
-                    {platforms.map((platform) => {
-                      const Icon = platformIcon(platform)
-                      return (
-                        <li key={platform} className={`${headerChip} bg-brand-border`}>
-                          {Icon && <Icon size={14} aria-hidden="true" />}
-                          {platform}
-                        </li>
-                      )
-                    })}
-                    {recruiter.city && (
-                      <li className={`${headerChip} bg-brand-border`}>
-                        <MapPin size={14} aria-hidden="true" />
-                        {recruiter.city}
-                      </li>
-                    )}
-                  </ul>
-                )}
               </div>
+              {(recruiter.niche || platforms.length > 0 || recruiter.city) && (
+                <ul className="col-span-2 mt-4 flex min-w-0 flex-wrap gap-2 md:col-span-1 md:col-start-2 md:mt-3 md:self-start">
+                  {recruiter.niche && <li className={`${headerChip} bg-brand-lilac`}><span className="truncate">{recruiter.niche}</span></li>}
+                  {platforms.map((platform) => {
+                    const Icon = platformIcon(platform)
+                    return (
+                      <li key={platform} className={`${headerChip} bg-brand-border`}>
+                        {Icon && <Icon size={14} className="shrink-0" aria-hidden="true" />}
+                        <span className="truncate">{platform}</span>
+                      </li>
+                    )
+                  })}
+                  {recruiter.city && (
+                    <li className={`${headerChip} bg-brand-border`}>
+                      <MapPin size={14} className="shrink-0" aria-hidden="true" />
+                      <span className="truncate">{recruiter.city}</span>
+                    </li>
+                  )}
+                </ul>
+              )}
             </div>
             <a
               href={recruiter.primary_link}

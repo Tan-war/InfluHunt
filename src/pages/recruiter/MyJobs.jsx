@@ -13,6 +13,8 @@ import {
   emptyCard,
   emptyIcon,
   focusRing,
+  modalButtons,
+  modalOutline,
   pageRoot,
   tabPill,
   textButton,
@@ -41,8 +43,7 @@ const TABS = [
 
 const column = 'mx-auto w-full max-w-[1024px] px-4 md:px-6'
 const navyPill = `${btnNavy} disabled:cursor-default disabled:opacity-50`
-const modalOutline = `inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-brand-navy bg-white px-6 text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white ${focusRing}`
-const chipBase = 'inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold text-brand-navy'
+const chipBase = 'inline-flex h-[26px] max-w-full items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold text-brand-navy'
 
 const plural = (n, one, many) => (n === 1 ? one : many)
 
@@ -63,8 +64,8 @@ function dateLine(job) {
 export function JobChips({ job }) {
   return (
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 web:gap-2">
-      <span className={`${chipBase} bg-brand-lilac`}>{formatJobLocation(job)}</span>
-      {job.platforms?.[0] && <span className={`${chipBase} bg-brand-border`}>{job.platforms[0]}</span>}
+      <span className={`${chipBase} bg-brand-lilac`}><span className="truncate">{formatJobLocation(job)}</span></span>
+      {job.platforms?.[0] && <span className={`${chipBase} bg-brand-border`}><span className="truncate">{job.platforms[0]}</span></span>}
       <span className={`${chipBase} bg-brand-border`}>{experienceLabel(job.experience_required)}</span>
       <span className="basis-full text-[13px] font-medium text-brand-slate md:text-sm web:basis-auto">{dateLine(job)}</span>
     </div>
@@ -136,14 +137,14 @@ function JobCard({ job, applicants, onClose, onReopen, onMore }) {
 
         <div className="flex shrink-0 flex-col gap-3 border-t border-brand-border pt-3 md:items-end md:justify-between md:border-t-0 md:pt-0">
           <div className="flex items-center justify-between gap-3">
-            <p className="flex items-baseline gap-1">
+            <p className="flex min-w-0 flex-wrap items-baseline gap-x-1">
               <span className="text-[18px] font-extrabold text-brand-navy md:text-[22px]">{applicants}</span>
               <span className="text-[15px] md:text-base font-medium text-brand-slate">{plural(applicants, 'applicant', 'applicants')}</span>
             </p>
             <Link
               to={`/recruiter/jobs/${job.id}/applicants`}
               state={{ fromListings: true }}
-              className={`${btnNavy} max-md:h-11 px-5 text-[15px] md:text-base`}
+              className={`${btnNavy} max-md:h-11 max-md:shrink-0 max-md:px-5 text-[15px] md:text-base`}
             >
               View applicants
             </Link>
@@ -299,7 +300,7 @@ function DraftCard({ draft, onDelete }) {
         ) : (
           <p className="text-sm font-medium text-brand-slate md:text-base">Fill in the missing details to post this job.</p>
         )}
-        <div className="flex items-center justify-between gap-3 md:justify-start md:gap-6">
+        <div className="flex items-center justify-between gap-3 max-[359px]:gap-2 md:justify-start md:gap-6">
           <button
             type="button"
             onClick={() => onDelete(draft)}
@@ -307,7 +308,7 @@ function DraftCard({ draft, onDelete }) {
           >
             Delete draft
           </button>
-          <Link to={editPath} className={`${btnNavy} max-md:h-11 px-6 text-[15px] md:text-base md:font-extrabold`}>
+          <Link to={editPath} className={`${btnNavy} max-md:h-11 max-md:px-5 max-[359px]:px-3.5 text-[15px] md:text-base md:font-extrabold`}>
             Continue editing
           </Link>
         </div>
@@ -325,8 +326,6 @@ function ModalIcon({ Icon, className }) {
 }
 
 // Full-width buttons in the phone sheet, side by side from 768px.
-const modalButtons = 'mt-6 flex flex-col-reverse gap-3 md:mt-7 md:flex-row md:justify-end'
-
 export function CloseModal({ job, applicants, onCancel, onConfirm }) {
   const [notify, setNotify] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -343,7 +342,6 @@ export function CloseModal({ job, applicants, onCancel, onConfirm }) {
 
   return (
     <Modal
-      brand
       title={`Close the ${job.title} listing?`}
       onClose={onCancel}
       icon={<ModalIcon Icon={BriefcaseBusiness} className="bg-brand-peach/30 text-brand-rust" />}
@@ -404,7 +402,6 @@ export function ReopenModal({ job, applicants, onCancel, onConfirm, onEditFirst 
 
   return (
     <Modal
-      brand
       title={`Reopen the ${job.title} listing?`}
       onClose={onCancel}
       icon={<ModalIcon Icon={RotateCcw} className="bg-brand-green-bg text-brand-green" />}
@@ -482,7 +479,7 @@ function DeleteDraftModal({ onCancel, onConfirm }) {
     }
   }
   return (
-    <Modal brand title="Delete this draft?" onClose={onCancel}>
+    <Modal title="Delete this draft?" onClose={onCancel}>
       <p className="mt-3.5 text-base font-medium leading-[26px] text-brand-navy">This can't be undone.</p>
       {error && <p className="mt-4 text-sm font-medium text-red-600">{error}</p>}
       <div className={modalButtons}>

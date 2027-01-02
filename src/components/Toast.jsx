@@ -24,7 +24,7 @@ export default function Toast({ show, error = false, children }) {
       }`}
     >
       {show && (
-        <span className="flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white shadow-lg">
+        <span className="flex items-center gap-2 rounded-full bg-brand-navy px-5 py-2.5 font-brand text-sm font-semibold text-white shadow-lg">
           {error ? <AlertCircle size={18} className="shrink-0" /> : <CheckCircle2 size={18} className="shrink-0" />}
           {children}
         </span>

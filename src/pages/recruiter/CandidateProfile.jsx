@@ -28,7 +28,7 @@ const cardPad = `${card} p-4 md:p-6 web:px-9 web:py-8`
 const cardTitle = 'text-lg md:text-[22px] font-extrabold leading-tight tracking-[-0.01em]'
 const asideTitle = 'text-lg md:text-[19px] font-extrabold leading-tight'
 const groupLabel = 'text-[13px] font-bold text-brand-slate'
-const smallChip = `${chip} h-[30px] whitespace-nowrap bg-brand-bg text-sm font-bold text-brand-navy`
+const smallChip = `${chip} h-[30px] max-w-full whitespace-nowrap bg-brand-bg text-sm font-bold text-brand-navy`
 
 // Not a fit and Undo: outlined buttons on phones, quiet text from 768px.
 const quietAction = `${textButton} h-11 rounded-full border border-brand-border text-[15px] md:h-auto md:rounded md:border-0 md:text-base`
@@ -260,7 +260,7 @@ export default function CandidateProfile() {
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {platforms.map((p) => (
                     <li key={p} className={smallChip}>
-                      {p}
+                      <span className="truncate">{p}</span>
                     </li>
                   ))}
                 </ul>
@@ -394,8 +394,8 @@ export default function CandidateProfile() {
                 <h2 className={cardTitle}>Skills</h2>
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {skills.map((s) => (
-                    <li key={s} className={`${chip} h-[38px] whitespace-nowrap bg-brand-lilac px-4 text-[15px] font-bold text-brand-navy`}>
-                      {s}
+                    <li key={s} className={`${chip} h-[38px] max-w-full whitespace-nowrap bg-brand-lilac px-4 text-[15px] font-bold text-brand-navy`}>
+                      <span className="truncate">{s}</span>
                     </li>
                   ))}
                 </ul>

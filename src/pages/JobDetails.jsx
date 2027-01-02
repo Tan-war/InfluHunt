@@ -1,14 +1,12 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Flag } from 'lucide-react'
-import ApplicationTracker from '../components/ApplicationTracker.jsx'
-import CreatorChatLink from '../components/chat/CreatorChatLink.jsx'
+import ApplicationModal from '../components/ApplicationModal.jsx'
 import Modal from '../components/Modal.jsx'
 import Spinner from '../components/Spinner.jsx'
 import ReportListingModal from '../components/ReportListingModal.jsx'
-import { btnPrimary, btnText, inputClass } from '../components/ui.js'
-import { btnNavy, emptyIcon, focusRing } from '../components/brand/brandStyles.js'
-import { Counter } from '../components/ProfileForm.jsx'
+import { BrandCounter, brandTextarea } from '../components/brand/brandForm.jsx'
+import { btnNavy, emptyIcon, focusRing, modalButtons, modalNavy, modalOutline, modalText } from '../components/brand/brandStyles.js'
 import { formatDaysAgo, formatDeadline } from '../lib/format.js'
 import { fetchJob, formatJobLocation, formatJobPay, isJobOpen, jobTypeLabel } from '../lib/jobs.js'
 import { MAX_PITCH, applyToJob, fetchMyApplication } from '../lib/applications.js'
@@ -21,8 +19,6 @@ const pageRoot = 'min-h-screen bg-brand-bg font-brand text-brand-navy'
 const backLinkClass = `inline-flex items-center gap-1.5 rounded text-base font-bold text-brand-rust hover:underline ${focusRing}`
 const bodyText = 'text-base font-medium leading-[27px] text-brand-navy md:text-[17px] md:leading-[28px] web:text-lg web:leading-[30px]'
 const bulletList = `list-disc space-y-2 pl-[22px] marker:text-brand-navy ${bodyText}`
-// The apply pop-up's send button in brand navy (the rest of the pop-up isn't restyled yet).
-const btnSend = `${btnPrimary.replace('bg-accent', 'bg-brand-navy')} ${focusRing}`
 const barButton = `inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-6 text-base font-extrabold transition-opacity duration-200 ease-in-out hover:opacity-90 disabled:cursor-default disabled:opacity-50 md:h-[52px] md:px-10 md:text-lg ${focusRing}`
 
 function Section({ title, children }) {
@@ -40,9 +36,9 @@ function Chips({ items }) {
       {items.map((item) => (
         <li
           key={item}
-          className="inline-flex h-9 items-center rounded-full border border-brand-border bg-white px-4 text-[15px] font-semibold text-brand-navy"
+          className="inline-flex h-9 max-w-full items-center rounded-full border border-brand-border bg-white px-4 text-[15px] font-semibold text-brand-navy"
         >
-          {item}
+          <span className="truncate">{item}</span>
         </li>
       ))}
     </ul>
@@ -228,7 +224,7 @@ export default function JobDetails() {
               </span>
             )}
             <span className="ml-3 min-w-0 md:ml-3.5">
-              <span className="block truncate text-base font-extrabold tracking-[-0.01em] text-brand-navy group-hover:underline md:text-xl">
+              <span className="line-clamp-2 break-words text-base font-extrabold leading-5 tracking-[-0.01em] text-brand-navy group-hover:underline md:block md:truncate md:text-xl">
                 {job.brand_name}
               </span>
               {job.platforms[0] && (
@@ -247,7 +243,9 @@ export default function JobDetails() {
             rel="noopener noreferrer"
             className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-brand-navy px-4 text-[15px] font-bold md:px-5 md:text-base text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white ${focusRing}`}
           >
-            Visit channel
+            <span>
+              Visit<span className="max-[359px]:sr-only"> channel</span>
+            </span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>
@@ -358,62 +356,51 @@ export default function JobDetails() {
         </div>
       </div>
 
-      {/* Not restyled yet: the pop-ups keep the app's system font and colours inside the brand page. */}
-      <div className="font-sans text-ink">
-        {modal === 'success' && (
-          <Modal title="Application sent" onClose={() => setModal(null)}>
-            <p className="text-muted">The recruiter will reach out if they are interested.</p>
-            <div className="mt-6 flex justify-end">
-              <button type="button" onClick={() => backToOpportunities()} className={`${btnPrimary} w-full md:w-auto`}>
-                Back to opportunities
+      {modal === 'success' && (
+        <Modal title="Application sent" onClose={() => setModal(null)} closeButton>
+          <p className={modalText}>The recruiter will reach out if they are interested.</p>
+          <div className={modalButtons}>
+            <button type="button" onClick={() => backToOpportunities()} className={btnNavy}>
+              Back to opportunities
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {modal === 'apply' && (
+        <Modal title={`Apply for ${job.title}`} onClose={() => setModal(null)}>
+          <form onSubmit={sendApplication} noValidate className="mt-5">
+            <label htmlFor="apply-pitch" className="mb-2 block text-sm font-bold text-brand-navy">
+              Why you? <span className="font-medium text-brand-slate">(one line, optional)</span>
+            </label>
+            <textarea
+              id="apply-pitch"
+              rows={2}
+              value={pitch}
+              onChange={(e) => setPitch(e.target.value)}
+              placeholder="e.g. I edit 20+ reels a month for a food page."
+              className={brandTextarea(pitch.length > MAX_PITCH)}
+            />
+            <BrandCounter length={pitch.length} max={MAX_PITCH} />
+            <p className="mt-2 text-sm font-medium text-brand-slate">The creator sees your profile with this line.</p>
+            {applyError && <p className="mt-3 text-sm font-medium text-red-600">{applyError}</p>}
+            <div className={modalButtons}>
+              <button type="button" onClick={() => setModal(null)} className={modalOutline}>
+                Cancel
+              </button>
+              <button type="submit" disabled={sending || pitch.length > MAX_PITCH} className={modalNavy}>
+                {sending ? 'Sending…' : 'Send application'}
               </button>
             </div>
-          </Modal>
-        )}
+          </form>
+        </Modal>
+      )}
 
-        {modal === 'apply' && (
-          <Modal title={`Apply for ${job.title}`} onClose={() => setModal(null)}>
-            <form onSubmit={sendApplication} noValidate>
-              <label htmlFor="apply-pitch" className="mb-1.5 block text-sm font-medium">
-                Why you? <span className="font-normal text-muted">(one line, optional)</span>
-              </label>
-              <textarea
-                id="apply-pitch"
-                rows={2}
-                value={pitch}
-                onChange={(e) => setPitch(e.target.value)}
-                placeholder="e.g. I edit 20+ reels a month for a food page."
-                className={inputClass(pitch.length > MAX_PITCH)}
-              />
-              <Counter length={pitch.length} max={MAX_PITCH} />
-              <p className="mt-2 text-[13px] text-muted">The creator sees your profile with this line.</p>
-              {applyError && <p className="mt-3 text-sm text-red-600">{applyError}</p>}
-              <div className="mt-6 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-                <button type="button" onClick={() => setModal(null)} className={btnText}>
-                  Cancel
-                </button>
-                <button type="submit" disabled={sending || pitch.length > MAX_PITCH} className={btnSend}>
-                  {sending ? 'Sending…' : 'Send application'}
-                </button>
-              </div>
-            </form>
-          </Modal>
-        )}
+      {modal === 'tracker' && myApplication && (
+        <ApplicationModal job={job} application={myApplication} onClose={() => setModal(null)} />
+      )}
 
-        {modal === 'tracker' && myApplication && (
-          <Modal title="Your application" onClose={() => setModal(null)} closeOnBackdrop>
-            <p className="font-medium">{job.title}</p>
-            <p className="text-sm text-muted">{job.brand_name}</p>
-            <div className="mt-6">
-              <ApplicationTracker status={myApplication.status} />
-            </div>
-            {myApplication.pitch && <p className="mt-4 text-center text-sm text-muted">Your line: “{myApplication.pitch}”</p>}
-            <CreatorChatLink recruiterId={job.recruiter_id} status={myApplication.status} />
-          </Modal>
-        )}
-
-        {modal === 'report' && <ReportListingModal jobId={job.id} onClose={() => setModal(null)} />}
-      </div>
+      {modal === 'report' && <ReportListingModal jobId={job.id} onClose={() => setModal(null)} />}
     </div>
   )
 }

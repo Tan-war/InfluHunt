@@ -4,8 +4,7 @@ import BackLink from '../components/BackLink.jsx'
 import Modal from '../components/Modal.jsx'
 import Toast, { useToast } from '../components/Toast.jsx'
 import ProfileForm from '../components/ProfileForm.jsx'
-import { btnPrimary, btnText } from '../components/ui.js'
-import { focusRing } from '../components/brand/brandStyles.js'
+import { btnNavy, focusRing, modalButtons, modalOutline, modalText, pill } from '../components/brand/brandStyles.js'
 import { useAuth } from '../lib/auth.jsx'
 import { rowToForm, saveProfileRow } from '../lib/profiles.js'
 import { safeNext } from '../lib/redirect.js'
@@ -82,39 +81,36 @@ export default function Profile() {
         )}
       </div>
 
-      {/* Not restyled yet: the pop-ups and toast keep the app's system font and colours. */}
-      <div className="font-sans text-ink">
-        {deleteStep === 'confirm' && (
-          <Modal title="Delete your account?" onClose={() => setDeleteStep(null)}>
-            <p className="text-muted">This deletes your profile and applications. This can't be undone.</p>
-            <div className="mt-6 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-              <button type="button" onClick={() => setDeleteStep(null)} className={btnText}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                className="inline-flex items-center justify-center rounded-full bg-red-600 px-6 py-3 text-base font-medium text-white transition-opacity duration-200 ease-in-out hover:opacity-90"
-              >
-                Delete
-              </button>
-            </div>
-          </Modal>
-        )}
+      {deleteStep === 'confirm' && (
+        <Modal title="Delete your account?" onClose={() => setDeleteStep(null)}>
+          <p className={modalText}>This deletes your profile and applications. This can't be undone.</p>
+          <div className={modalButtons}>
+            <button type="button" onClick={() => setDeleteStep(null)} className={modalOutline}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              className={`${pill} bg-red-600 text-white`}
+            >
+              Delete
+            </button>
+          </div>
+        </Modal>
+      )}
 
-        {deleteStep === 'unavailable' && (
-          <Modal title="Not available yet" onClose={() => setDeleteStep(null)}>
-            <p className="text-muted">Deleting accounts isn't ready yet. Nothing has been deleted.</p>
-            <div className="mt-6 flex justify-end">
-              <button type="button" onClick={() => setDeleteStep(null)} className={`${btnPrimary} w-full md:w-auto`}>
-                OK
-              </button>
-            </div>
-          </Modal>
-        )}
+      {deleteStep === 'unavailable' && (
+        <Modal title="Not available yet" onClose={() => setDeleteStep(null)}>
+          <p className={modalText}>Deleting accounts isn't ready yet. Nothing has been deleted.</p>
+          <div className={modalButtons}>
+            <button type="button" onClick={() => setDeleteStep(null)} className={btnNavy}>
+              OK
+            </button>
+          </div>
+        </Modal>
+      )}
 
-        <Toast show={toastVisible}>Saved</Toast>
-      </div>
+      <Toast show={toastVisible}>Saved</Toast>
     </div>
   )
 }

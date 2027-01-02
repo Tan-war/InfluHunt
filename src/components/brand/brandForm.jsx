@@ -100,7 +100,7 @@ export function SegmentedControl({ options, value, onChange, labelledBy }) {
             aria-checked={selected}
             tabIndex={selected || (!value && i === 0) ? 0 : -1}
             onClick={() => onChange(option.value)}
-            className={`inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full border px-2 text-[15px] transition-colors sm:flex-none sm:px-4 md:h-9 duration-200 ease-in-out ${focusRing} ${
+            className={`inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full border px-2 text-[15px] transition-colors max-[359px]:px-1 max-[359px]:text-sm sm:flex-none sm:px-4 md:h-9 duration-200 ease-in-out ${focusRing} ${
               selected ? 'border-brand-border bg-white font-bold text-brand-navy' : 'border-transparent font-semibold text-brand-slate hover:text-brand-navy'
             }`}
           >

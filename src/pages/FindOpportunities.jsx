@@ -2,9 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import BottomSheet from '../components/BottomSheet.jsx'
-import Modal from '../components/Modal.jsx'
-import ApplicationTracker from '../components/ApplicationTracker.jsx'
-import CreatorChatLink from '../components/chat/CreatorChatLink.jsx'
+import ApplicationModal from '../components/ApplicationModal.jsx'
 import Spinner from '../components/Spinner.jsx'
 import { btnNavy, container, focusRing, outlinePill } from '../components/brand/brandStyles.js'
 import {
@@ -82,16 +80,17 @@ function FilterGroup({ label, options, value, onSelect }) {
   )
 }
 
-const cardChip = 'inline-flex h-7 items-center rounded-full bg-brand-lilac px-3 text-[13px] font-semibold text-brand-navy'
+const cardChip = 'inline-flex h-7 max-w-full items-center rounded-full bg-brand-lilac px-3 text-[13px] font-semibold text-brand-navy'
 
 function OpportunityCard({ job, applied, onViewApplication }) {
+  const [payAmount, payPeriod] = formatJobPay(job).split('/')
   return (
     <li className="flex flex-col overflow-hidden rounded-card border border-brand-border bg-white transition duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(23,20,46,0.08)]">
       <div className="flex h-[52px] items-center justify-between gap-3 bg-brand-peach px-4 max-md:h-11 md:px-5">
-        <span className="truncate text-[15px] font-extrabold text-brand-navy">{job.brand_name}</span>
+        <span className="min-w-0 truncate text-[15px] font-extrabold text-brand-navy">{job.brand_name}</span>
         {job.platforms[0] && (
-          <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-white px-2.5 text-[13px] font-semibold text-brand-navy">
-            {job.platforms[0]}
+          <span className="inline-flex h-6 max-w-[55%] shrink-0 items-center rounded-full bg-white px-2.5 text-[13px] font-semibold text-brand-navy">
+            <span className="truncate">{job.platforms[0]}</span>
           </span>
         )}
       </div>
@@ -100,23 +99,32 @@ function OpportunityCard({ job, applied, onViewApplication }) {
         <h2 className="text-xl font-extrabold leading-[1.2] tracking-[-0.02em] text-brand-navy md:text-[24px]">{job.title}</h2>
         {job.niche && <p className="mt-2 text-[15px] font-medium text-brand-slate">{job.niche}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
-          <span className={cardChip}>{formatJobLocation(job)}</span>
+          <span className={cardChip}><span className="truncate">{formatJobLocation(job)}</span></span>
           <span className={cardChip}>{jobTypeLabel(job.job_type)}</span>
         </div>
 
         <div className="mt-auto">
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-brand-border pt-3">
-            <p className="text-lg font-extrabold text-brand-navy">{formatJobPay(job)}</p>
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-brand-border pt-3">
+            {/* One line on every card: a long pay breaks before "/month" rather than moving the button. */}
+            <p className="min-w-0 text-lg font-extrabold leading-6 text-brand-navy web:leading-7">
+              <span className="whitespace-nowrap">{payAmount}</span>
+              {payPeriod && (
+                <>
+                  <wbr />
+                  <span className="whitespace-nowrap max-web:text-[15px] max-web:font-semibold max-web:text-brand-slate">/{payPeriod}</span>
+                </>
+              )}
+            </p>
             <Link
               to={`/jobs/${job.id}`}
               state={{ fromList: true }}
-              className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand-navy px-5 text-[15px] font-bold text-white md:px-[22px] md:text-base transition-opacity duration-200 ease-in-out hover:opacity-90 ${focusRing}`}
+              className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand-navy px-5 text-[15px] font-bold text-white max-[359px]:px-4 md:px-[22px] md:text-base transition-opacity duration-200 ease-in-out hover:opacity-90 ${focusRing}`}
             >
               View details
             </Link>
           </div>
           {applied && (
-            <div className="mt-3 flex justify-end">
+            <div className="-mb-2 mt-1 flex justify-end md:mb-0 md:mt-3">
               <button
                 type="button"
                 onClick={onViewApplication}
@@ -361,22 +369,8 @@ export default function FindOpportunities() {
         </BottomSheet>
       )}
 
-      {/* Not restyled yet: keeps the app's system font and colours inside the brand page. */}
       {trackedJob && (
-        <div className="font-sans text-ink">
-          <Modal
-            title="Your application"
-            onClose={() => setTrackedJob(null)}
-            closeOnBackdrop
-          >
-            <p className="font-medium">{trackedJob.title}</p>
-            <p className="text-sm text-muted">{trackedJob.brand_name}</p>
-            <div className="mt-6">
-              <ApplicationTracker status={applications[trackedJob.id]?.status ?? 'applied'} />
-            </div>
-            <CreatorChatLink recruiterId={trackedJob.recruiter_id} status={applications[trackedJob.id]?.status} />
-          </Modal>
-        </div>
+        <ApplicationModal job={trackedJob} application={applications[trackedJob.id]} onClose={() => setTrackedJob(null)} />
       )}
     </div>
   )
