@@ -5,7 +5,7 @@ import BackLink from '../components/BackLink.jsx'
 import Spinner from '../components/Spinner.jsx'
 import { platformIcon } from '../components/ProfileForm.jsx'
 import { backLinkClass, card, emptyCard, emptyIcon, focusRing, outlinePill, pageRoot, pillRow } from '../components/brand/brandStyles.js'
-import { fetchPublicRecruiterProfile } from '../lib/recruiterProfiles.js'
+import { fetchPublicRecruiterProfile, visitButtonLabel } from '../lib/recruiterProfiles.js'
 import { JOB_TYPES, fetchJobsByRecruiter, formatJobLocation, formatJobPay, formatJobPayShort, jobTypeLabel } from '../lib/jobs.js'
 import { formatDaysAgo } from '../lib/format.js'
 
@@ -110,6 +110,7 @@ export default function RecruiterPublicProfile() {
 
   const { recruiter, jobs } = data
   const platforms = recruiter.platforms ?? []
+  const links = recruiter.platform_links ?? {}
   const shown = typeFilter === 'All' ? jobs : jobs.filter((job) => jobTypeLabel(job.job_type) === typeFilter)
   const audienceLabel = platforms[0] === 'YouTube' ? 'Subscribers' : 'Followers'
 
@@ -145,12 +146,32 @@ export default function RecruiterPublicProfile() {
               {(recruiter.niche || platforms.length > 0 || recruiter.city) && (
                 <ul className="col-span-2 mt-4 flex min-w-0 flex-wrap gap-2 md:col-span-1 md:col-start-2 md:mt-3 md:self-start">
                   {recruiter.niche && <li className={`${headerChip} bg-brand-lilac`}><span className="truncate">{recruiter.niche}</span></li>}
+                  {/* A platform with a saved link is a link to it; every link shows here. */}
                   {platforms.map((platform) => {
                     const Icon = platformIcon(platform)
-                    return (
-                      <li key={platform} className={`${headerChip} bg-brand-border`}>
+                    const href = links[platform]
+                    const inner = (
+                      <>
                         {Icon && <Icon size={14} className="shrink-0" aria-hidden="true" />}
                         <span className="truncate">{platform}</span>
+                        {href && <ExternalLink size={13} className="shrink-0" aria-hidden="true" />}
+                      </>
+                    )
+                    return (
+                      <li key={platform} className="max-w-full">
+                        {href ? (
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${platform} (opens in a new tab)`}
+                            className={`${headerChip} bg-brand-border transition-colors duration-200 ease-in-out hover:bg-brand-lilac ${focusRing}`}
+                          >
+                            {inner}
+                          </a>
+                        ) : (
+                          <span className={`${headerChip} bg-brand-border`}>{inner}</span>
+                        )}
                       </li>
                     )
                   })}
@@ -169,7 +190,8 @@ export default function RecruiterPublicProfile() {
               rel="noopener noreferrer"
               className={`${outlinePill} order-last md:order-none`}
             >
-              Visit channel
+              {/* The upfront platform is saved first, and primary_link is its link. */}
+              {visitButtonLabel(platforms[0])}
               <ExternalLink size={16} aria-hidden="true" />
             </a>
           </div>

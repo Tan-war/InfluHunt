@@ -15,22 +15,28 @@ export default function RecruiterProfile({ onboarding = false }) {
   const { user, recruiterProfile, refreshProfile } = useAuth()
   const [toastVisible, showToast] = useToast()
   const meta = user.user_metadata ?? {}
-  // A saved platform that isn't one of the pills was typed under "Other": select Other
-  // and put the name back in its text box.
+  // A saved platform that isn't one of the pills (the "Other" link is saved as "Website",
+  // and older profiles may have a typed name) goes back under "Other".
   const savedPlatforms = recruiterProfile?.platforms ?? []
-  const typedPlatform = savedPlatforms.find((p) => !PLATFORMS.includes(p))
+  const pillFor = (p) => (PLATFORMS.includes(p) ? p : 'Other')
+  // Links are saved by platform name. Profiles saved before per-platform links have only
+  // primary_link: it goes under their first platform.
+  const savedLinks = recruiterProfile?.platform_links ?? {}
+  const links = {}
+  for (const p of savedPlatforms) if (savedLinks[p]) links[pillFor(p)] = savedLinks[p]
+  if (Object.keys(savedLinks).length === 0 && savedPlatforms[0] && recruiterProfile?.primary_link) {
+    links[pillFor(savedPlatforms[0])] = recruiterProfile.primary_link
+  }
   // Google's name and photo fill in until they've saved their own.
   const [initial] = useState(() => ({
     displayName: recruiterProfile?.display_name || meta.full_name || meta.name || '',
     brandName: recruiterProfile?.brand_name ?? '',
-    primaryLink: recruiterProfile?.primary_link ?? '',
     logoUrl: recruiterProfile?.logo_url || meta.avatar_url || meta.picture || '',
     niche: recruiterProfile?.niche ?? '',
-    platforms: [
-      ...savedPlatforms.filter((p) => PLATFORMS.includes(p) && !(p === 'Other' && typedPlatform)),
-      ...(typedPlatform ? ['Other'] : []),
-    ],
-    otherPlatform: typedPlatform ?? '',
+    platforms: [...new Set(savedPlatforms.map(pillFor))],
+    links,
+    // The upfront platform is saved first in the list.
+    upfront: savedPlatforms[0] ? pillFor(savedPlatforms[0]) : '',
     bio: recruiterProfile?.bio ?? '',
     city: recruiterProfile?.city ?? '',
     audienceSize: recruiterProfile?.audience_size ? String(recruiterProfile.audience_size) : '',

@@ -9,7 +9,7 @@ export async function fetchRecruiterProfile(userId) {
 
 // The public page (/recruiters/:id): only the columns it shows, never the sign-in email.
 const PUBLIC_COLUMNS =
-  'id, display_name, brand_name, primary_link, logo_url, niche, platforms, bio, city, audience_size, profile_completed'
+  'id, display_name, brand_name, primary_link, platform_links, logo_url, niche, platforms, bio, city, audience_size, profile_completed'
 
 export async function fetchPublicRecruiterProfile(userId) {
   const { data, error } = await supabase.from('recruiter_profiles').select(PUBLIC_COLUMNS).eq('id', userId).maybeSingle()
@@ -25,6 +25,7 @@ export async function saveRecruiterProfile(userId, fields) {
     display_name: fields.displayName,
     brand_name: fields.brandName,
     primary_link: fields.primaryLink,
+    platform_links: fields.platformLinks,
     logo_url: fields.logoUrl || null,
     niche: fields.niche,
     platforms: fields.platforms,
@@ -34,6 +35,13 @@ export async function saveRecruiterProfile(userId, fields) {
   })
   if (error) console.error('[InfluHunt] Saving the recruiter profile failed', error)
   return !error
+}
+
+// The profile button's words, by the upfront platform (the first saved one).
+export function visitButtonLabel(platform) {
+  if (platform === 'YouTube') return 'Visit channel'
+  if (['Instagram', 'X', 'LinkedIn'].includes(platform)) return 'Visit page'
+  return 'Visit website'
 }
 
 export const AVATAR_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }

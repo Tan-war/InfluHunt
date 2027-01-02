@@ -1,12 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Lock } from 'lucide-react'
+import { Info, Lock } from 'lucide-react'
 import Spinner from './Spinner.jsx'
 import { BrandCounter, BrandField, brandChip, brandInput, brandTextarea } from './brand/brandForm.jsx'
 import { btnNavy, focusRing } from './brand/brandStyles.js'
-import { AVATAR_MAX_BYTES, AVATAR_TYPES, uploadAvatar } from '../lib/recruiterProfiles.js'
+import { AVATAR_MAX_BYTES, AVATAR_TYPES, uploadAvatar, visitButtonLabel } from '../lib/recruiterProfiles.js'
 
 export const PLATFORMS = ['YouTube', 'Instagram', 'X', 'LinkedIn', 'Other']
-const MAX_OTHER_PLATFORM = 40
+// The link field each platform pill adds: its label and placeholder.
+const LINK_FIELDS = {
+  YouTube: ['YouTube channel link', 'https://youtube.com/@yourchannel'],
+  Instagram: ['Instagram profile link', 'https://instagram.com/yourhandle'],
+  X: ['X profile link', 'https://x.com/yourhandle'],
+  LinkedIn: ['LinkedIn profile link', 'https://linkedin.com/in/yourname'],
+  Other: ['Website or other link', 'https://yourwebsite.com'],
+}
+// "Other" is saved, and shown on the public page, as "Website".
+const savedName = (platform) => (platform === 'Other' ? 'Website' : platform)
 const MAX_BIO = 500
 const MAX_CITY = 60
 // Audience size is typed as digits and shown with Indian commas (1,28,000). Nine digits
@@ -26,17 +35,28 @@ function isFullHttpsLink(text) {
   }
 }
 
+// Selected platforms in pill order, the ones with a link, and the one shown upfront: the
+// one switched on while its link is filled in, else the first with a link.
+function linkState(v) {
+  const selected = PLATFORMS.filter((p) => v.platforms.includes(p))
+  const filled = selected.filter((p) => (v.links[p] ?? '').trim())
+  const upfront = filled.includes(v.upfront) ? v.upfront : (filled[0] ?? selected[0] ?? '')
+  return { selected, filled, upfront }
+}
+
 // About you is required (it decides profile_completed in the database); Extras are optional.
 function validate(v) {
   const errors = {}
   if (!v.displayName.trim()) errors.displayName = 'Add your name'
   if (!v.brandName.trim()) errors.brandName = 'Add your channel or brand name'
-  if (!v.primaryLink.trim()) errors.primaryLink = 'Add a link to your channel, page or brand'
-  else if (!isFullHttpsLink(v.primaryLink)) errors.primaryLink = 'Paste the full link, starting with https://'
   if (!v.logoUrl) errors.logoUrl = 'Add a photo or logo'
   if (!v.niche.trim()) errors.niche = 'Add your niche, e.g. Beauty, Tech or Food'
   if (v.platforms.length === 0) errors.platforms = 'Pick at least one platform'
-  else if (v.platforms.includes('Other') && !v.otherPlatform.trim()) errors.otherPlatform = 'Add the name of the platform'
+  for (const p of linkState(v).selected) {
+    const link = (v.links[p] ?? '').trim()
+    if (!link) errors[`link-${p}`] = p === 'Other' ? 'Add your website or other link' : `Add your ${LINK_FIELDS[p][0]}`
+    else if (!isFullHttpsLink(link)) errors[`link-${p}`] = 'Paste the full link, starting with https://'
+  }
   if (v.audienceSize && !(Number(v.audienceSize) > 0)) errors.audienceSize = 'Enter a number above 0'
   if (v.bio.length > MAX_BIO) errors.bio = 'Keep it under 500 characters'
   return errors
@@ -105,7 +125,8 @@ export default function RecruiterProfileForm({ userId, initial, email, emailHint
   useEffect(() => {
     if (!errorJump) return
     const field = formRef.current?.querySelector('[data-error]')
-    field?.querySelector('input:not([readonly]), textarea, button')?.focus({ preventScroll: true })
+    // An input first, so a link field's error doesn't land on its "Show upfront" switch.
+    ;(field?.querySelector('input:not([readonly]), textarea') ?? field?.querySelector('button'))?.focus({ preventScroll: true })
     field?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [errorJump])
 
@@ -150,15 +171,18 @@ export default function RecruiterProfileForm({ userId, initial, email, emailHint
       return
     }
     setSaving(true)
+    // The upfront platform is saved first; its link powers the profile button (primary_link).
+    const { selected, upfront } = linkState(values)
+    const ordered = [upfront, ...selected.filter((p) => p !== upfront)]
     const ok = await onSubmit({
       ...values,
       displayName: values.displayName.trim(),
       brandName: values.brandName.trim(),
-      primaryLink: values.primaryLink.trim(),
+      primaryLink: values.links[upfront].trim(),
+      platformLinks: Object.fromEntries(ordered.map((p) => [savedName(p), values.links[p].trim()])),
       niche: values.niche.trim(),
       bio: values.bio.trim(),
-      // "Other" is saved as the name they typed, so the public page shows the real platform.
-      platforms: [...new Set(values.platforms.map((p) => (p === 'Other' ? values.otherPlatform.trim() : p)))],
+      platforms: ordered.map(savedName),
       city: values.city.trim(),
       audienceSize: values.audienceSize ? Number(values.audienceSize) : null,
     })
@@ -167,6 +191,9 @@ export default function RecruiterProfileForm({ userId, initial, email, emailHint
   }
 
   const logoError = photoError || errorFor('logoUrl')
+  const links = linkState(values)
+  // The note and the switches only matter once there are two links to choose between.
+  const chooseUpfront = links.filled.length > 1
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate>
@@ -203,15 +230,6 @@ export default function RecruiterProfileForm({ userId, initial, email, emailHint
               {emailHint}
             </p>
           </BrandField>
-          <BrandField
-            label="Link to your YouTube channel, Instagram page or brand"
-            hint={'Powers the "Visit channel" button on your profile.'}
-            error={errorFor('primaryLink')}
-            htmlFor={`${id}-primaryLink`}
-          >
-            <input {...textProps('primaryLink')} type="url" inputMode="url" placeholder="https://" />
-          </BrandField>
-
           {/* The error (upload or missing photo) takes the place of the file-type line. */}
           <div data-error={logoError ? 'true' : undefined}>
             <BrandField label="Photo or logo" htmlFor={`${id}-photo`}>
@@ -255,7 +273,7 @@ export default function RecruiterProfileForm({ userId, initial, email, emailHint
           <BrandField label="Niche" error={errorFor('niche')} htmlFor={`${id}-niche`}>
             <input {...textProps('niche')} placeholder="e.g. Beauty and skincare" />
           </BrandField>
-          <BrandField label="Platforms" hint="Pick at least one." error={errorFor('platforms')} group>
+          <BrandField label="Platforms" hint="Pick at least one, then add a link for each." error={errorFor('platforms')} group>
             <div className="flex flex-wrap gap-2">
               {PLATFORMS.map((platform) => {
                 const selected = values.platforms.includes(platform)
@@ -278,16 +296,75 @@ export default function RecruiterProfileForm({ userId, initial, email, emailHint
               })}
             </div>
           </BrandField>
-          {/* Sits 12px under the pills rather than the usual 28px between fields. */}
-          {values.platforms.includes('Other') && (
-            <div className="!mt-3">
-            <BrandField label="Other platform" error={errorFor('otherPlatform')} htmlFor={`${id}-otherPlatform`}>
-              <input
-                {...textProps('otherPlatform')}
-                maxLength={MAX_OTHER_PLATFORM}
-                placeholder="e.g. Snapchat, Moj or Josh"
-              />
-            </BrandField>
+          {/* One link field per selected platform, 16px under the pills. */}
+          {links.selected.length > 0 && (
+            <div className="!mt-4 space-y-4">
+              {chooseUpfront && (
+                <p className="flex items-start gap-2 rounded-xl bg-brand-lilac px-3.5 py-3 text-[13px] font-medium leading-5 text-brand-navy">
+                  <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+                  All your links will be visible on your profile. The one you switch on will be shown upfront.
+                </p>
+              )}
+              {links.selected.map((platform) => {
+                const key = `link-${platform}`
+                const error = errorFor(key)
+                const [label, placeholder] = LINK_FIELDS[platform]
+                const isUpfront = platform === links.upfront
+                const hasSwitch = chooseUpfront && links.filled.includes(platform)
+                return (
+                  <div key={platform} data-error={error ? 'true' : undefined} className="min-w-0">
+                    <div className="mb-1 flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+                      <label htmlFor={`${id}-${key}`} className="text-sm font-bold text-brand-navy">
+                        {label}
+                      </label>
+                      {hasSwitch && (
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={isUpfront}
+                          aria-label={`Show ${savedName(platform)} upfront`}
+                          onClick={() => set('upfront')(platform)}
+                          className={`inline-flex min-h-11 items-center gap-2 rounded-full text-[13px] font-semibold transition-colors duration-200 ease-in-out ${focusRing} ${
+                            isUpfront ? 'text-brand-navy' : 'text-brand-slate'
+                          }`}
+                        >
+                          Show upfront
+                          <span
+                            aria-hidden="true"
+                            className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 ease-in-out ${
+                              isUpfront ? 'bg-brand-navy' : 'bg-brand-border'
+                            }`}
+                          >
+                            <span
+                              className={`absolute left-[3px] top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_2px_rgba(23,20,46,0.25)] transition-transform duration-200 ease-in-out ${
+                                isUpfront ? 'translate-x-4' : ''
+                              }`}
+                            />
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                    <p className="mb-2 text-[13px] font-medium text-brand-slate">
+                      {isUpfront
+                        ? `Powers the "${visitButtonLabel(savedName(platform))}" button on your profile.`
+                        : 'Shown as a link on your profile.'}
+                    </p>
+                    <input
+                      id={`${id}-${key}`}
+                      type="url"
+                      inputMode="url"
+                      autoComplete="url"
+                      value={values.links[platform] ?? ''}
+                      onChange={(e) => set('links')({ ...values.links, [platform]: e.target.value })}
+                      onBlur={() => touch(key)}
+                      aria-invalid={!!error}
+                      placeholder={placeholder}
+                      className={brandInput(error)}
+                    />
+                    {error && <p className="mt-1.5 text-sm font-medium text-red-600">{error}</p>}
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>
@@ -302,7 +379,7 @@ export default function RecruiterProfileForm({ userId, initial, email, emailHint
           <BrandField
             label="Audience size"
             optional
-            hint="Subscribers or followers on your main platform. Shown on your public page."
+            hint="Subscribers or followers on the platform you show upfront. Shown on your public page."
             error={errorFor('audienceSize')}
             htmlFor={`${id}-audienceSize`}
           >
