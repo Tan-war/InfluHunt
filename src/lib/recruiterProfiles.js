@@ -37,6 +37,13 @@ export async function saveRecruiterProfile(userId, fields) {
   return !error
 }
 
+// The profile button's words, by the upfront platform (the first saved one).
+export function visitButtonLabel(platform) {
+  if (platform === 'YouTube') return 'Visit channel'
+  if (['Instagram', 'X', 'LinkedIn'].includes(platform)) return 'Visit page'
+  return 'Visit website'
+}
+
 export const AVATAR_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024
 
