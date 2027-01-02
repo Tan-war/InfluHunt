@@ -2,6 +2,7 @@
 // applicants apply for themselves to open jobs; status changes go through
 // set_application_status(), which only the job's recruiter can call.
 import { supabase } from './supabaseClient.js'
+import { subscribeToNotifications } from './notifications.js'
 
 export const STATUS_LABELS = {
   applied: 'Applied',
@@ -31,6 +32,24 @@ export async function fetchMyApplication(jobId) {
     .maybeSingle()
   if (error) throw error
   return data
+}
+
+// Calls onChange when the recruiter may have changed one of my applications, so an open
+// page can load it again: at once when a status notification arrives (Shortlisted, Not
+// selected), and whenever the tab comes back into view (covers Undo, which sends none).
+// Returns an unsubscribe.
+export function watchMyApplications(userId, onChange) {
+  const unsubscribe = subscribeToNotifications(userId, onChange)
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') onChange()
+  }
+  window.addEventListener('focus', onChange)
+  document.addEventListener('visibilitychange', onVisible)
+  return () => {
+    unsubscribe()
+    window.removeEventListener('focus', onChange)
+    document.removeEventListener('visibilitychange', onVisible)
+  }
 }
 
 // Resolves to 'applied' when sent (or when already applied), 'closed' if the job closed meanwhile.

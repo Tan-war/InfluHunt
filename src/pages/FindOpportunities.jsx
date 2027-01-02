@@ -15,7 +15,7 @@ import {
   jobTypeLabel,
 } from '../lib/jobs.js'
 import { getListScroll, saveListScroll } from '../lib/storage.js'
-import { fetchMyApplications } from '../lib/applications.js'
+import { fetchMyApplications, watchMyApplications } from '../lib/applications.js'
 import { useAuth } from '../lib/auth.jsx'
 
 // param is the URL query key, so searches and filters survive navigation and can be shared.
@@ -139,7 +139,7 @@ function OpportunityCard({ job, applied, onViewApplication }) {
 }
 
 export default function FindOpportunities() {
-  const { role } = useAuth()
+  const { user, role } = useAuth()
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const filters = filtersFromParams(params)
@@ -153,13 +153,18 @@ export default function FindOpportunities() {
       return
     }
     let active = true
-    fetchMyApplications()
-      .then((rows) => active && setApplications(Object.fromEntries(rows.map((a) => [a.job_id, a]))))
-      .catch(() => {})
+    const load = () =>
+      fetchMyApplications()
+        .then((rows) => active && setApplications(Object.fromEntries(rows.map((a) => [a.job_id, a]))))
+        .catch(() => {})
+    load()
+    // Keep statuses current while the page is open (the recruiter may shortlist meanwhile).
+    const unwatch = watchMyApplications(user.id, load)
     return () => {
       active = false
+      unwatch()
     }
-  }, [role])
+  }, [role, user?.id])
   const [jobs, setJobs] = useState(cachedJobs)
   const [loadError, setLoadError] = useState(false)
 
