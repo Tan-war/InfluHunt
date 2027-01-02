@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { isSupabaseConfigured, supabase } from './supabaseClient.js'
 import { fetchProfile } from './profiles.js'
 import { fetchRecruiterProfile } from './recruiterProfiles.js'
-import { isRole } from './roles.js'
+import { isIntent } from './roles.js'
 import { safeNext } from './redirect.js'
 import { track } from './analytics.js'
 
@@ -72,7 +72,7 @@ export function AuthProvider({ children }) {
   const signInWithGoogle = useCallback(async (returnTo, intent) => {
     if (!supabase) return { error: new Error('Sign-in is not configured') }
     // window.location.origin (not a fixed localhost) keeps this working once hosted.
-    const intentParam = isRole(intent) ? `&intent=${intent}` : ''
+    const intentParam = isIntent(intent) ? `&intent=${intent}` : ''
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext(returnTo))}${intentParam}`
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
     if (error) track('sign_in_failed', { reason: 'start_failed', message: error.message })
