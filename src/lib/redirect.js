@@ -7,6 +7,7 @@ export function safeNext(next) {
 }
 
 // Builds /login?next=<path>, encoding the path so its own query (e.g. ?apply=1) survives.
-// intent ('applicant' | 'recruiter') gives a brand-new account its role straight away.
+// intent ('applicant' | 'recruiter') gives a brand-new account its role straight away;
+// 'join' shows the sign-up page without one, and /welcome asks after Google.
 export const loginPath = (next, intent) =>
   `/login?next=${encodeURIComponent(safeNext(next))}${intent ? `&intent=${intent}` : ''}`

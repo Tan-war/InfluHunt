@@ -4,7 +4,7 @@ import Spinner from '../components/Spinner.jsx'
 import { supabase } from '../lib/supabaseClient.js'
 import { useAuth } from '../lib/auth.jsx'
 import { safeNext } from '../lib/redirect.js'
-import { isRole, routeAfterSignIn } from '../lib/roles.js'
+import { isIntent, isRole, routeAfterSignIn } from '../lib/roles.js'
 import { track } from '../lib/analytics.js'
 
 // Where Google (via Supabase) sends people back: /auth/callback?next=<path>[&intent=<role>]&code=...
@@ -26,8 +26,8 @@ export default function AuthCallback() {
 
     const fail = (reason, detail) => {
       track('sign_in_failed', { reason, detail })
-      // Keep the intent, so trying again still gives a new account the right role.
-      const intent = isRole(query.get('intent')) ? `&intent=${query.get('intent')}` : ''
+      // Keep the intent, so trying again still gives a new account the right role (or sign-up page).
+      const intent = isIntent(query.get('intent')) ? `&intent=${query.get('intent')}` : ''
       navigate(`/login?error=${reason}&next=${encodeURIComponent(next)}${intent}`, { replace: true })
     }
 

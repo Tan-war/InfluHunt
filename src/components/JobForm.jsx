@@ -130,8 +130,8 @@ function JobPicture({ url, letterFrom, size, letterClass }) {
 }
 
 const smallLabel = 'mb-1.5 block text-[13px] font-semibold text-brand-slate'
-const previewChip = 'inline-flex h-[26px] items-center whitespace-nowrap rounded-full bg-brand-bg px-2.5 text-[13px] font-bold text-brand-navy'
-const previewTag = 'inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-2.5 text-xs font-bold text-brand-navy'
+const previewChip = 'inline-flex h-[26px] max-w-full items-center whitespace-nowrap rounded-full bg-brand-bg px-2.5 text-[13px] font-bold text-brand-navy'
+const previewTag = 'inline-flex h-[26px] max-w-full items-center whitespace-nowrap rounded-full px-2.5 text-xs font-bold text-brand-navy'
 
 // "What applicants see": a live picture of the job card. Not interactive.
 function Preview({ values, recruiter, picture }) {
@@ -165,7 +165,7 @@ function Preview({ values, recruiter, picture }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {chips.map((label) => (
               <span key={label} className={previewChip}>
-                {label}
+                <span className="truncate">{label}</span>
               </span>
             ))}
           </div>
@@ -191,12 +191,12 @@ function Preview({ values, recruiter, picture }) {
             <div className="mt-2 flex flex-wrap gap-1.5">
               {values.skills.map((tag) => (
                 <span key={`s-${tag}`} className={`${previewTag} bg-brand-lilac`}>
-                  {tag}
+                  <span className="truncate">{tag}</span>
                 </span>
               ))}
               {values.tools.map((tag) => (
                 <span key={`t-${tag}`} className={`${previewTag} bg-brand-peach/40`}>
-                  {tag}
+                  <span className="truncate">{tag}</span>
                 </span>
               ))}
             </div>

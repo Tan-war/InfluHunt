@@ -31,6 +31,8 @@ Exception, the brand look: the landing page (`/`), the sign-in page (`/login`, f
 - Phones (below 768px): 56px top bar, a labelled tab bar at the bottom (`brand/TabBar.jsx`), 16px side padding, 44px touch targets. Pages one level down get a back bar instead of the logo (`brand/BackBar.jsx`). Pop-ups and filters are sheets from the bottom (`Modal.jsx`, `BottomSheet.jsx`). Logged-out visitors get a menu button (`BrandNav.jsx`).
 - Tablets (768 to 1199px, `md:`): text links in the top bar, 24px side padding, two-column cards, centred pop-ups.
 - Web (1200px and up, `web:`): the original layout. Changes for phones and tablets must leave it as it is.
+- Long text: names and job titles wrap in full; tags stay on one line and end in "…" at the card's edge (`max-w-full` on the tag, `truncate` on its text). Check new screens at 320px wide.
+- Pop-ups use `Modal.jsx` with `modalText`, `modalButtons`, `modalOutline` and `modalNavy` from `brandStyles.js`.
 
 ## Working rule
 

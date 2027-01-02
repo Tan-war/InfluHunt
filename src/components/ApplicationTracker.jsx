@@ -48,7 +48,7 @@ export default function ApplicationTracker({ status, audience = 'applicant' }) {
                 // Runs from the right edge of the previous circle to the left edge of this one.
                 <span
                   aria-hidden="true"
-                  className={`absolute z-0 h-0.5 -translate-y-1/2 ${i <= current ? 'bg-ink' : 'bg-line'}`}
+                  className={`absolute z-0 h-0.5 -translate-y-1/2 ${i <= current ? 'bg-brand-navy' : 'bg-brand-border'}`}
                   style={{
                     top: CIRCLE / 2,
                     left: `calc(-50% + ${CIRCLE / 2}px)`,
@@ -57,14 +57,14 @@ export default function ApplicationTracker({ status, audience = 'applicant' }) {
                 />
               )}
               <span
-                className={`relative z-10 flex items-center justify-center rounded-full border-2 text-sm font-semibold ${
+                className={`relative z-10 flex items-center justify-center rounded-full border-2 text-sm font-extrabold ${
                   crossed
-                    ? 'border-muted bg-muted text-white'
+                    ? 'border-brand-slate bg-brand-slate text-white'
                     : done
-                    ? 'border-ink bg-ink text-white'
+                    ? 'border-brand-navy bg-brand-navy text-white'
                     : isCurrent
-                      ? 'border-ink bg-white text-ink shadow-[0_0_0_4px_theme(colors.page)]'
-                      : 'border-line bg-white text-muted'
+                      ? 'border-brand-orange bg-white text-brand-navy shadow-[0_0_0_4px_theme(colors.brand.lilac)]'
+                      : 'border-brand-border bg-white text-brand-slate'
                 }`}
                 style={{ width: CIRCLE, height: CIRCLE }}
               >
@@ -76,7 +76,7 @@ export default function ApplicationTracker({ status, audience = 'applicant' }) {
                   i + 1
                 )}
               </span>
-              <span className={`mt-2 text-sm ${isCurrent ? 'font-semibold text-ink' : done ? 'text-ink' : 'text-muted'}`}>
+              <span className={`mt-2 text-sm ${isCurrent ? 'font-extrabold text-brand-navy' : done ? 'font-semibold text-brand-navy' : 'font-medium text-brand-slate'}`}>
                 {step.label}
               </span>
               <span className="sr-only">{done ? '(done)' : isCurrent ? '(current step)' : '(not yet)'}</span>
@@ -84,7 +84,7 @@ export default function ApplicationTracker({ status, audience = 'applicant' }) {
           )
         })}
       </ol>
-      <p className="mt-6 text-center text-muted">{NOTES[audience][status] ?? NOTES[audience].applied}</p>
+      <p className="mt-6 rounded-card bg-brand-lilac px-4 py-3.5 text-center text-[15px] font-medium leading-6 text-brand-navy">{NOTES[audience][status] ?? NOTES[audience].applied}</p>
     </div>
   )
 }

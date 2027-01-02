@@ -24,6 +24,11 @@ export const pageRoot = 'min-h-screen max-md:min-h-[calc(100dvh-57px-var(--tab-b
 export const card = 'rounded-[20px] border border-brand-border bg-white'
 export const backLinkClass = `inline-flex items-center gap-1.5 rounded text-base font-bold text-brand-rust hover:underline ${focusRing}`
 export const outlinePill = `inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-brand-navy px-5 text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white ${focusRing}`
+// Pop-up text, and its buttons: full width and stacked on phones, in a row on the right from 768px.
+export const modalText = 'mt-3 text-base font-medium leading-[26px] text-brand-slate'
+export const modalButtons = 'mt-6 flex flex-col-reverse gap-3 md:mt-7 md:flex-row md:justify-end'
+export const modalOutline = `inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-brand-navy bg-white px-6 text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out hover:bg-brand-navy hover:text-white ${focusRing}`
+export const modalNavy = `${btnNavy} disabled:cursor-default disabled:opacity-50`
 // A row of pills: one line that scrolls sideways edge to edge on phones, wrapping from 768px.
 export const pillRow = 'pill-scroll -mx-4 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:flex-wrap md:overflow-visible md:p-0'
 // Empty state: dashed card with an icon circle, a title and a line of text.

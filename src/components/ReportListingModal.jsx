@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import Modal from './Modal.jsx'
-import { btnPrimary, btnText, inputClass } from './ui.js'
+import { brandTextarea } from './brand/brandForm.jsx'
+import { btnNavy, focusRing, modalButtons, modalNavy, modalOutline, modalText } from './brand/brandStyles.js'
 import { addReport } from '../lib/storage.js'
 
 const REASONS = ['Fake or scam', 'Asks me to pay', 'Inappropriate content', 'Other']
@@ -22,9 +23,9 @@ export default function ReportListingModal({ jobId, onClose }) {
   if (sent) {
     return (
       <Modal title="Report sent" onClose={onClose}>
-        <p className="text-muted">Thanks. We'll review this listing.</p>
-        <div className="mt-6 flex justify-end">
-          <button type="button" onClick={onClose} className={`${btnPrimary} w-full md:w-auto`}>
+        <p className={modalText}>Thanks. We'll review this listing.</p>
+        <div className={modalButtons}>
+          <button type="button" onClick={onClose} className={btnNavy}>
             Done
           </button>
         </div>
@@ -34,19 +35,19 @@ export default function ReportListingModal({ jobId, onClose }) {
 
   return (
     <Modal title="Report this listing" onClose={onClose}>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="mt-5">
         <fieldset>
-          <legend className="mb-2 text-sm font-medium">What's wrong?</legend>
-          <div className="space-y-2">
+          <legend className="mb-1 text-sm font-bold text-brand-navy md:mb-2">What's wrong?</legend>
+          <div className="md:space-y-2">
             {REASONS.map((option) => (
-              <label key={option} className="flex cursor-pointer items-center gap-2 text-base">
+              <label key={option} className="flex cursor-pointer items-center gap-2.5 text-base font-medium text-brand-navy max-md:min-h-[44px]">
                 <input
                   type="radio"
                   name={`${id}-reason`}
                   value={option}
                   checked={reason === option}
                   onChange={() => setReason(option)}
-                  className="h-4 w-4 accent-accent"
+                  className={`h-5 w-5 shrink-0 accent-brand-navy ${focusRing}`}
                 />
                 {option}
               </label>
@@ -54,8 +55,8 @@ export default function ReportListingModal({ jobId, onClose }) {
           </div>
         </fieldset>
 
-        <label htmlFor={`${id}-note`} className="mb-1.5 mt-5 block text-sm font-medium">
-          Anything else? <span className="font-normal text-muted">(optional)</span>
+        <label htmlFor={`${id}-note`} className="mb-2 mt-5 block text-sm font-bold text-brand-navy">
+          Anything else? <span className="font-medium text-brand-slate">(optional)</span>
         </label>
         <textarea
           id={`${id}-note`}
@@ -64,17 +65,17 @@ export default function ReportListingModal({ jobId, onClose }) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Tell us a bit more."
-          className={inputClass(false)}
+          className={brandTextarea(false)}
         />
-        <p className="mt-1 text-right text-xs text-muted">
+        <p className="mt-1.5 text-right text-[13px] font-medium text-brand-slate">
           {note.length}/{NOTE_MAX}
         </p>
 
-        <div className="mt-4 flex flex-col-reverse gap-2 border-t border-line pt-6 md:flex-row md:justify-end">
-          <button type="button" onClick={onClose} className={btnText}>
+        <div className={modalButtons}>
+          <button type="button" onClick={onClose} className={modalOutline}>
             Cancel
           </button>
-          <button type="submit" disabled={!reason} className={btnPrimary}>
+          <button type="submit" disabled={!reason} className={modalNavy}>
             Send report
           </button>
         </div>

@@ -11,6 +11,8 @@ body {
 
 body {
   @apply font-sans antialiased;
+  /* A long name or link with no spaces breaks instead of running off its card. */
+  overflow-wrap: break-word;
 }
 
 /* overflow-x: hidden on body makes it a scroll container, so position: sticky never sticks.

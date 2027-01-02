@@ -136,7 +136,7 @@ export default function PostJob() {
       </div>
 
       {published && (
-        <Modal brand title="Your opportunity is live 🎉" onClose={() => navigate('/recruiter/jobs', { replace: true })}>
+        <Modal title="Your opportunity is live 🎉" onClose={() => navigate('/recruiter/jobs', { replace: true })}>
           <p className="mt-3 text-base font-medium leading-[26px] text-brand-slate">Applicants can find it on InfluHunt now.</p>
           <div className="mt-7 flex flex-col-reverse gap-3 md:flex-row md:justify-end">
             <button type="button" onClick={() => navigate('/recruiter/talent', { replace: true })} className={`${outlinePill} h-12 px-6`}>

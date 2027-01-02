@@ -331,7 +331,7 @@ function CandidateCard({ candidate: c, saved, onToggleSave }) {
           <Link to={`/recruiter/candidates/${c.id}`} state={{ source: 'talent' }} className={`${outlinePill} h-11 shrink px-3 text-[15px] max-web:flex-1 web:h-12 web:px-6 web:text-base`}>
             View profile
           </Link>
-          <Link to={messagePath(c.id)} onClick={() => track('talent_message_clicked')} className={`${btnNavy} max-web:h-11 px-3 text-[15px] max-web:flex-1 web:h-12 web:px-6 web:text-base`}>
+          <Link to={messagePath(c.id)} onClick={() => track('talent_message_clicked')} className={`${btnNavy} max-web:h-11 max-web:px-3 text-[15px] max-web:flex-1 web:h-12 web:px-6 web:text-base`}>
             Message
           </Link>
         </div>

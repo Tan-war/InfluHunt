@@ -3,6 +3,8 @@ import { safeNext } from './redirect.js'
 
 export const ROLES = ['applicant', 'recruiter']
 export const isRole = (value) => ROLES.includes(value)
+// What /login?intent= accepts: a role, or 'join' for signing up before choosing one.
+export const isIntent = (value) => value === 'join' || isRole(value)
 
 // Home page for each role; no role yet means "choose one".
 export const homeFor = (role) => (role === 'recruiter' ? '/recruiter/jobs' : role === 'applicant' ? '/find' : '/welcome')

@@ -124,7 +124,7 @@ export default function BrandNav({ ctaLabel, ctaTo }) {
       </nav>
       {menuOpen && (
         <PhoneMenu
-          signUpTo={pathname === '/' ? loginPath('/find', 'applicant') : ctaTo}
+          signUpTo={pathname === '/' ? loginPath('/', 'join') : ctaTo}
           onHowItWorks={
             pathname === '/'
               ? () => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth', block: 'start' })

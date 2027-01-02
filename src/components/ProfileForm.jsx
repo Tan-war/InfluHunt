@@ -3,8 +3,7 @@ import { useBlocker } from 'react-router-dom'
 import { Briefcase, Camera, FolderOpen, Link2, Palette, Plus, SquarePlay, X } from 'lucide-react'
 import Modal from './Modal.jsx'
 import { EXPERIENCE_LEVELS, JOB_PLATFORMS, JOB_TYPES } from '../lib/jobs.js'
-import { btnPrimary, btnText } from './ui.js'
-import { btnNavy, focusRing } from './brand/brandStyles.js'
+import { btnNavy, focusRing, modalButtons, modalOutline, modalText } from './brand/brandStyles.js'
 import { BrandCounter, BrandField, BrandSection, brandChip, brandInput, brandTextarea } from './brand/brandForm.jsx'
 
 // Types of creator. Also the Type of creator filter on Find Talent.
@@ -767,21 +766,18 @@ export default function ProfileForm({ initial, sessionEmail, emailHint, submitLa
         </button>
       </div>
 
-      {/* Not restyled yet: keeps the app's system font and colours inside the brand page. */}
       {blocker.state === 'blocked' && (
-        <div className="font-sans text-ink">
-          <Modal title="Discard your changes?" onClose={() => blocker.reset()}>
-            <p className="text-muted">You have unsaved changes on your profile.</p>
-            <div className="mt-6 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-              <button type="button" onClick={() => blocker.proceed()} className={btnText}>
-                Discard
-              </button>
-              <button type="button" onClick={() => blocker.reset()} className={btnPrimary}>
-                Keep editing
-              </button>
-            </div>
-          </Modal>
-        </div>
+        <Modal title="Discard your changes?" onClose={() => blocker.reset()}>
+          <p className={modalText}>You have unsaved changes on your profile.</p>
+          <div className={modalButtons}>
+            <button type="button" onClick={() => blocker.proceed()} className={modalOutline}>
+              Discard
+            </button>
+            <button type="button" onClick={() => blocker.reset()} className={btnNavy}>
+              Keep editing
+            </button>
+          </div>
+        </Modal>
       )}
     </form>
   )

@@ -29,7 +29,7 @@ const FILTERS = [
 const column = 'mx-auto w-full max-w-[1024px] px-4 md:px-6'
 // Edit / Close listing / Reopen in the job card: same look as on the My job listings cards.
 const linkAction = `${textButton} max-md:inline-flex max-md:h-11 max-md:items-center`
-const smallChip = 'inline-flex h-7 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold text-brand-navy'
+const smallChip = 'inline-flex h-7 max-w-full items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold text-brand-navy'
 const actionPill = `inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full border px-[18px] text-[15px] md:text-base font-bold text-brand-navy transition-colors duration-200 ease-in-out ${focusRing}`
 
 // Not a fit and Undo: outlined buttons on phones, quiet text from 768px.
@@ -87,7 +87,7 @@ function ApplicantCard({ applicant: a, jobId, onStatus }) {
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h3 className="break-words text-lg font-extrabold text-brand-navy md:text-xl">{a.full_name}</h3>
+            <h3 className="min-w-0 break-words text-lg font-extrabold text-brand-navy md:text-xl">{a.full_name}</h3>
             {pill && (
               <span className={`inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold ${pill.className}`}>
                 {pill.label}
@@ -104,12 +104,12 @@ function ApplicantCard({ applicant: a, jobId, onStatus }) {
         <ul className="mt-3.5 flex flex-wrap gap-2">
           {(a.roles ?? []).map((role) => (
             <li key={`role-${role}`} className={`${smallChip} bg-brand-lilac`}>
-              {formatCreatorType([role], a.role_other)}
+              <span className="truncate">{formatCreatorType([role], a.role_other)}</span>
             </li>
           ))}
           {(a.skills ?? []).map((skill) => (
             <li key={`skill-${skill}`} className={`${smallChip} border border-brand-border bg-white`}>
-              {skill}
+              <span className="truncate">{skill}</span>
             </li>
           ))}
         </ul>
