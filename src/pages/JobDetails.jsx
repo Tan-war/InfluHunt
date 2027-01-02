@@ -9,7 +9,7 @@ import { BrandCounter, brandTextarea } from '../components/brand/brandForm.jsx'
 import { btnNavy, emptyIcon, focusRing, modalButtons, modalNavy, modalOutline, modalText } from '../components/brand/brandStyles.js'
 import { formatDaysAgo, formatDeadline } from '../lib/format.js'
 import { fetchJob, formatJobLocation, formatJobPay, isJobOpen, jobTypeLabel } from '../lib/jobs.js'
-import { MAX_PITCH, applyToJob, fetchMyApplication } from '../lib/applications.js'
+import { MAX_PITCH, applyToJob, fetchMyApplication, watchMyApplications } from '../lib/applications.js'
 import { useAuth } from '../lib/auth.jsx'
 import { loginPath } from '../lib/redirect.js'
 
@@ -84,13 +84,22 @@ export default function JobDetails() {
       return
     }
     let active = true
-    fetchMyApplication(job.id)
-      .then((row) => active && setMyApplication(row))
-      .catch(() => active && setMyApplication(null))
+    let first = true
+    // Later loads (after a recruiter's change) keep what's shown if they fail.
+    const load = () => {
+      const initial = first
+      first = false
+      fetchMyApplication(job.id)
+        .then((row) => active && setMyApplication(row))
+        .catch(() => active && initial && setMyApplication(null))
+    }
+    load()
+    const unwatch = watchMyApplications(user.id, load)
     return () => {
       active = false
+      unwatch()
     }
-  }, [loading, role, job])
+  }, [loading, role, job, user?.id])
 
   // ?apply=1: back from sign-in (and the profile, if it was new), so carry on applying.
   // Waits until sign-in state is known; the flag is dropped so a refresh won't re-apply.

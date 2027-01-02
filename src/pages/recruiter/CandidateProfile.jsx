@@ -152,17 +152,22 @@ export default function CandidateProfile() {
 
   // The recruiter can see every application here, so all New ones become Viewed (silently).
   const markedRef = useRef(null)
+  const viewedSaves = useRef(Promise.resolve())
   useEffect(() => {
     if (!candidate || markedRef.current === userId) return
     markedRef.current = userId
     const fresh = applications.filter((a) => a.status === 'applied')
     if (fresh.length === 0) return
     setApplications((list) => list.map((a) => (a.status === 'applied' ? { ...a, status: 'viewed' } : a)))
-    fresh.forEach((a) => {
-      setApplicationStatus(a.id, 'viewed')
-        .then(() => track('application_status_changed', { from: 'applied', to: 'viewed' }))
-        .catch(() => {})
-    })
+    // Kept so a Shortlist clicked straight away waits for these. Otherwise the two saves can
+    // reach the database in either order, and a late Viewed would undo the Shortlist.
+    viewedSaves.current = Promise.all(
+      fresh.map((a) =>
+        setApplicationStatus(a.id, 'viewed')
+          .then(() => track('application_status_changed', { from: 'applied', to: 'viewed' }))
+          .catch(() => {}),
+      ),
+    )
   }, [candidate, applications, userId])
 
   const trackedRef = useRef(false)
@@ -183,6 +188,7 @@ export default function CandidateProfile() {
     const from = app.status
     setApplications((list) => list.map((a) => (a.id === app.id ? { ...a, status: to } : a)))
     try {
+      await viewedSaves.current
       await setApplicationStatus(app.id, to)
       if (to === 'viewed') track('application_status_undone', { from })
       else track('application_status_changed', { from, to })
